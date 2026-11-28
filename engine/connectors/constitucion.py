@@ -27,7 +27,7 @@ def _contexto_corpus(pid: str) -> str:
     if not paq: return ""
     lineas = [f"\nPAQUETE BIBLIOGRAFICO VERIFICADO DEL CORPUS ({paq.get('titulo', pid)}):"]
     for c in paq.get("citas_md", []): lineas.append(f"- Cita verificada (Seccion V): {c['autor']} en «{c['obra']}» ({c['pagina']}): «{c['texto']}»")
-    for r in paq.get("recs", []): lineas.append(f"- Eje critico [{r['col']}] ({r['autor']} en «{r['Obra'] if False else r+ ['obra']}» : «{r['texto']}«")
+    for r in paq.get('recs', []): lineas.append(f"- Eje critico [{r['col']}] ({r['autor']} en «{r['obra']}»): «{r['texto']}»")
     return "\n".join(lineas)
 
 def _generar_uno(n: int):
