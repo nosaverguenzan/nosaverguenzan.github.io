@@ -6,5 +6,13 @@
     "titulo": "ARTICULO 47 DE LA CONSTITUCION ESPANOLA DE 1978: LA VIVIENDA COMO DERECHO HUMANO FUNDAMENTAL VINCULANTE FRENTE AL EXPOLIO RENTISTA, EL DESAHUCIO Y EL SINHOGARISMO",
     "subtitulo": "¿Puede proclamarse constitucionalmente el derecho a una vivienda digna y prohibir la especulacion mientras el articulo 53.3 CE impide reclamar una casa ante un juez y el Codigo Penal castiga ocupar pisos vacios de bancos?",
     "ruta": "data/constitucion/art_047.json"
+  },
+  {
+    "id": "preambulo",
+    "tipo": "constitucion",
+    "bloque": "Preámbulo",
+    "titulo": "La Sinstitución: auditoría constitucional forense del Preámbulo de 1978",
+    "subtitulo": "¿Promete el Preámbulo justicia, libertad, seguridad, la protección de todos los españoles y pueblos de España y unas relaciones pacíficas entre los pueblos de la Tierra, o encubre un dispositivo material que produce desigualdad, persigue la desobediencia y convierte la paz en doctrina de seguridad?",
+    "ruta": "data/constitucion/preambulo.json"
   }
 ]
