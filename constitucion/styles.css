@@ -42,3 +42,16 @@ textarea {width:100%;min-height:140px;padding:0.85rem;box-sizing:border-box;bord
 .cita-literal-bloque {
   white-space: pre-line;
 }
+
+.filtros-bloque { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.5rem; }
+.btn-filtro { flex: 1; min-width: 72px; font-family: Arial, sans-serif; font-size: 0.72rem; font-weight: bold; padding: 0.3rem 0.4rem; border: 1px solid #111; background: #fff; cursor: pointer; }
+.btn-filtro.activo { background: #111; color: #fff; }
+.salto-secciones { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 1rem 0 1.5rem 0; padding: 0.6rem; background: #f4f4f4; border: 1px solid #ccc; }
+.salto-secciones a { font-family: Arial, sans-serif; font-size: 0.78rem; font-weight: bold; color: #111; text-decoration: none; border: 1px solid #999; background: #fff; padding: 0.25rem 0.5rem; }
+.salto-secciones a:hover { background: #111; color: #fff; border-color: #111; }
+.cabecera-seccion { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; border-bottom: 1px solid #111; margin-top: 1.75rem; margin-bottom: 0.75rem; padding-bottom: 0.2rem; }
+.cabecera-seccion h3 { border-bottom: none; margin: 0; padding: 0; }
+.btn-copiar-sec { font-family: Arial, sans-serif; font-size: 0.72rem; border: 1px solid #888; background: #fafafa; color: #222; padding: 0.2rem 0.45rem; cursor: pointer; white-space: nowrap; }
+.btn-copiar-sec:hover { background: #111; color: #fff; border-color: #111; }
+.nav-secuencial { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 2rem; padding-top: 1rem; border-top: 2px solid #111; }
+.historial-boe-box { margin-top: 1.5rem; border: 1px solid #bbb; background: #f9f9f9; padding: 0.75rem; font-family: Arial, sans-serif; font-size: 0.85rem; }
