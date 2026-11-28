@@ -109,23 +109,35 @@ async function cargarDocumento(id) {
     cita.innerHTML = formatearTexto(doc.cita_literal_bloque);
     cont.appendChild(cita);
 
-    let secActual = 0;
+    let secActual = -1;
+    const sincronizarBarras = (n) => {
+      secActual = n;
+      document.querySelectorAll(".btn-sec").forEach((b) => b.classList.toggle("sec-activa", parseInt(b.dataset.idx, 10) === n));
+    };
     const irASeccion = (n) => {
+      if (n < 0) {
+        document.getElementById("visor-ficha").scrollIntoView({ behavior: "smooth", block: "start" });
+        sincronizarBarras(-1);
+        return;
+      }
       const target = document.getElementById(`sec-${n}`);
       if (!target) return;
-      secActual = n;
       target.scrollIntoView({ behavior: "smooth", block: "start" });
-      document.querySelectorAll(".btn-sec").forEach((b, i) => b.classList.toggle("sec-activa", i === n));
+      sincronizarBarras(n);
     };
-    const salto = document.createElement("nav");
-    salto.className = "salto-secciones no-print";
-    salto.innerHTML = `<button type="button" id="sec-prev" title="Capítulo anterior">‹ Ant.</button>` +
-      ["I", "II", "III", "IV", "V", "VI"].map((r, i) => `<button type="button" class="btn-sec${i === 0 ? " sec-activa" : ""}" data-idx="${i}">${r}</button>`).join("") +
-      `<button type="button" id="sec-next" title="Siguiente capítulo">Sig. ›</button>`;
-    cont.appendChild(salto);
-    salto.querySelectorAll(".btn-sec").forEach((b) => (b.onclick = () => irASeccion(parseInt(b.dataset.idx, 10))));
-    salto.querySelector("#sec-prev").onclick = () => irASeccion(Math.max(0, secActual - 1));
-    salto.querySelector("#sec-next").onclick = () => irASeccion(Math.min(5, secActual + 1));
+    const crearBarraCaps = () => {
+      const nav = document.createElement("nav");
+      nav.className = "salto-secciones no-print";
+      nav.innerHTML = `<button type="button" class="act-prev" title="Capítulo anterior">‹ Ant.</button>` +
+        `<button type="button" class="btn-sec sec-activa" data-idx="-1">↑ Inicio</button>` +
+        ["I", "II", "III", "IV", "V", "VI"].map((r, i) => `<button type="button" class="btn-sec" data-idx="${i}">${r}</button>`).join("") +
+        `<button type="button" class="act-next" title="Siguiente capítulo">Sig. ›</button>`;
+      nav.querySelectorAll(".btn-sec").forEach((b) => (b.onclick = () => irASeccion(parseInt(b.dataset.idx, 10))));
+      nav.querySelector(".act-prev").onclick = () => irASeccion(Math.max(-1, secActual - 1));
+      nav.querySelector(".act-next").onclick = () => irASeccion(Math.min(5, secActual + 1));
+      return nav;
+    };
+    cont.appendChild(crearBarraCaps());
 
     const titulosSec = {
       i_texto_literal_y_eficacia: "I. TEXTO LITERAL Y EXAMEN DE EFICACIA MATERIAL",
@@ -175,6 +187,7 @@ async function cargarDocumento(id) {
     hash.textContent = `Verificación SHA-256: ${doc.sha256_ficha}`;
     cont.appendChild(hash);
 
+    cont.appendChild(crearBarraCaps());
     const navSec = document.createElement("div");
     navSec.className = "nav-secuencial no-print";
     if (idxActual > 0) {
@@ -247,10 +260,10 @@ iniciarWeb();
 window.addEventListener("scroll", () => {
   const btns = document.querySelectorAll(".btn-sec");
   if (!btns.length) return;
-  let activa = 0;
+  let activa = -1;
   for (let i = 0; i < 6; i++) {
     const el = document.getElementById(`sec-${i}`);
-    if (el && el.getBoundingClientRect().top <= 110) activa = i;
+    if (el && el.getBoundingClientRect().top <= 115) activa = i;
   }
-  btns.forEach((b, i) => b.classList.toggle("sec-activa", i === activa));
+  btns.forEach((b) => b.classList.toggle("sec-activa", parseInt(b.dataset.idx, 10) === activa));
 }, { passive: true });
