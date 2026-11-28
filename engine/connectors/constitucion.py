@@ -35,14 +35,14 @@ def _generar_uno(n: int):
         f"Audita el articulo {n} de la Constitucion Espanola de 1978 bajo el Gold Standard. "
         "Devuelve JSON plano con las claves exactas: titulo_encabezado, subtitulo_pregunta, "
         "cita_literal_bloque, i_texto_literal_y_eficacia, ii_contradicciones_organicas, "
-        "iii_jurisprudencia_control, iv_indicadores_empiricos, v_marco_teorico_critico, "
+        "iii_jurispridencia_control, iv_indicadores_empiricos, v_marco_teorico_critico, "
         "vi_reclamaciones_minimos."
     )
     data = _llamar_llm(prompt)
     sec = SeccionesGoldStandard(
         i_texto_literal_y_eficacia=_buscar_clave(data, "i_"),
         ii_contradicciones_organicas=_buscar_clave(data, "ii_"),
-        iii_jurisprudencia_control=_buscar_clave(data, "iii_"),
+        iii_jurispridencia_control=_buscar_clave(data, "iii_"),
         iv_indicadores_empiricos=_buscar_clave(data, "iv_"),
         v_marco_teorico_critico=_buscar_clave(data, "v_"),
         vi_reclamaciones_minimos=_buscar_clave(data, "vi_"),
