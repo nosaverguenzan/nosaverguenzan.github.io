@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>La Sinstitución - Auditoría Constitucional y BOE</title>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
@@ -23,10 +23,10 @@
   <main>
     <section id="panel-docs" class="layout-docs">
       <aside class="sidebar-indice no-print">
+        <input type="search" id="buscador" class="buscador" style="margin-bottom:0.6rem;" placeholder="Buscar artículo (ej. 47), BOE o palabra...">
         <details id="acordeon-indice" open>
           <summary class="resumen-indice">Índice Constitucional y BOE (<span id="contador-docs">0</span>)</summary>
           <div class="contenido-indice">
-            <input type="search" id="buscador" class="buscador" placeholder="Filtrar por nº, BOE o palabra...">
             <div id="lista-resultados" class="lista-compacta"></div>
           </div>
         </details>
@@ -59,6 +59,6 @@
       <pre id="salida-ia" class="salida-prompt"></pre>
     </section>
   </main>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

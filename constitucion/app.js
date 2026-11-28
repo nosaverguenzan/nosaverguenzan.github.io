@@ -138,7 +138,7 @@ function asociarEventos() {
     document.getElementById("panel-docs").classList.add("oculto");
   };
   document.getElementById("buscador").oninput = (e) => {
-    const q = e.target.value.toLowerCase().trim();
+    const q = e.target.value.toLowerCase().trim(); if (q) document.getElementById("acordeon-indice").setAttribute("open", "");
     renderizarLista(
       indice.filter(
         (x) =>
