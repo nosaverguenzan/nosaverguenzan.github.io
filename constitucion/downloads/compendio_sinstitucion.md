@@ -37,3 +37,9 @@ _______
 **¿Derecho fundamental a habitar o licencia constitucional para el rentismo inmobiliario?**
 >>> «Todos los españoles tienen derecho a disfrutar de una vivienda digna y adecuada... y regularán la utilización del suelo de acuerdo con el interés general para impedir la especulación.»
 _______
+
+---
+Auditoría constitucional forense del Preámbulo de 1978: el juramento que no obliga a nadie
+**¿Cómo se concibe que un texto invoque la justicia, la libertad y unas relaciones pacíficas entre todos los pueblos de la Tierra, mientras el propio ordenamiento reserva su fuerza coactiva para la propiedad, la deuda y los cuerpos armados, y destierra esos ideales a un exordio que ningún tribunal tiene el deber de hacer cumplir?**
+>>«La Nación española, deseando establecer la justicia, la libertad y la seguridad y promover el bien de cuantos la integran, en uso de su soberanía, proclama su voluntad de: Garantizar la convivencia democrática dentro de la Constitución y de las leyes conforme a un orden económico y social justo. Consolidar un Estado de Derecho que asegure el imperio de la ley como expresión de la voluntad soberana. Proteger todos los españoles y pueblos de España en el ejercicio de los derechos humanos, sus culturas y tradiciones, lenguas e instituciones. Promover el progreso de la cultura y de la economía para asegurar a todos una digna calidad de vida. Establecer una sociedad democrática avanzada, y Colaborar en el fortalecimiento de unas relaciones pacíficas y de eficaz cooperación entre todos los pueblos de la Tierra. En consecuencia, la Nación, libre y espontáneamente, se dota a sí misma de la siguiente CONSTITUCIÓN.»
+_______

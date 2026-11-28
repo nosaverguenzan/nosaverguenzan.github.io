@@ -1,5 +1,5 @@
 # La Sinstitución - Índice Auditable
-Merkle Root: 9367f54c08f96407ed3a5b4148475c7b47f7512a4d7cfa221b82e9f8bfbba15e
+Merkle Root: e57f471f03b9ffa6f3c1dea93b8d2c261a39d5ce2714447e912c1b87e5fdd09e
 
 - art_001: data/constitucion/art_001.json
 - art_002: data/constitucion/art_002.json
@@ -7,3 +7,4 @@ Merkle Root: 9367f54c08f96407ed3a5b4148475c7b47f7512a4d7cfa221b82e9f8bfbba15e
 - art_004: data/constitucion/art_004.json
 - art_005: data/constitucion/art_005.json
 - art_047: data/constitucion/art_047.json
+- preambulo: data/constitucion/preambulo.json
