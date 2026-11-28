@@ -40,7 +40,7 @@ function coincideBloque(item, bloque) {
 
 function etiquetaCorta(item) {
   if (item.id === "preambulo") return "Preámbulo";
-  if (item.id.startsWith("art_")) return `Art. ${parseInt(item.id.replace("art_", ""), 10)}`;
+  if (item.id.startsWith("art_")) return `${parseInt(item.id.replace("art_", ""), 10)}.`;
   if (item.id.startsWith("disp_")) return item.id.replace("disp_", "Disp. ").replace(/_/g, " ");
   return item.id;
 }
@@ -66,8 +66,8 @@ function renderizarLista(lista) {
   lista.forEach((item) => {
     const btn = document.createElement("button");
     btn.className = "item-indice" + (item.id === docActualId ? " activo" : "");
-    const limpio = item.titulo.replace(/^#+\s*/, "").replace(/^LA SINSTITUCION[^:·]*[:·]\s*/i, "");
-    btn.innerHTML = `<strong>${etiquetaCorta(item)}</strong> · ${limpio.slice(0, 68)}`;
+    const limpio = item.titulo.replace(/^#+\s*/, "").replace(/^LA SINSTITUCION[^:·]*[:·]\s*/i, "").replace(/^(?:ART[ÍI]CULO|PRE[ÁA]MBULO|DISPOSICI[ÓO]N)[^:]*:\s*/i, "");
+    btn.innerHTML = `<strong>${etiquetaCorta(item)}</strong> ${limpio.slice(0, 82)}`;
     btn.onclick = () => {
       cargarDocumento(item.id);
       if (window.innerWidth <= 820) document.getElementById("acordeon-indice").removeAttribute("open");
