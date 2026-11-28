@@ -10,6 +10,10 @@ on:
         description: Articulo final
         required: true
         default: "5"
+      sobrescribir:
+        description: Sobrescribir existentes (true/false)
+        required: true
+        default: "false"
 permissions:
   contents: write
 jobs:
@@ -29,7 +33,7 @@ jobs:
           MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -c "from engine.connectors.constitucion import generar_lote; generar_lote(int('${{ github.event.inputs.desde }}'), int('${{ github.event.inputs.hasta }}'))"
+        run: python -c "from engine.connectors.constitucion import generar_lote; generar_lote(int('${{ github.event.inputs.desde }}'), int('${{ github.event.inputs.hasta }}'), '${{ github.event.inputs.sobrescribir }}'.lower() == 'true')"
       - run: pytest tests/
       - run: |
           git config user.name "Sinstitucion-Bot"

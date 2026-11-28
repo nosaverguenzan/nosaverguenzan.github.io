@@ -52,10 +52,10 @@ def _contexto_corpus(pid: str) -> str:
     return "\n".join(lineas)
 
 
-def _generar_uno(n: int):
+def _generar_uno(n: int, sobrescribir: bool = False):
     file_id, pid, nombre = _id_precepto(n)
     dest = Path("constitucion/data/constitucion") / f"{file_id}.json"
-    if dest.exists():
+    if dest.exists() and not sobrescribir:
         return
     texto_oficial = TEXTO_BOE.get(pid, "")
     ctx = _contexto_corpus(pid)
@@ -105,7 +105,7 @@ def _generar_uno(n: int):
             print(f"Error en {pid}: {e}", flush=True)
 
 
-def generar_lote(desde: int = 0, hasta: int = 10):
+def generar_lote(desde: int = 0, hasta: int = 10, sobrescribir: bool = False):
     with ThreadPoolExecutor(max_workers=5) as ex:
-        list(ex.map(_generar_uno, range(desde, hasta + 1)))
+        list(ex.map(lambda n: _generar_uno(n, sobrescribir), range(desde, hasta + 1)))
     construir_sitio()
