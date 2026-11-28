@@ -9,13 +9,20 @@ function formatearTexto(txt) {
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
+function limpiarSeccion(txt) {
+  return String(txt || "")
+    .replace(/^(?:#+\s*)?(?:I|II|III|IV|V|VI)\.\s+[^\n]+\n+/i, "")
+    .replace(/\n*_+\s*$/g, "")
+    .trim();
+}
+
 function asociarEventos() {
   document.getElementById("btn-imprimir").onclick = () => window.print();
   document.getElementById("btn-imprimir-ia").onclick = () => window.print();
   document.getElementById("btn-vista").onclick = () => {
     vistaRapida = !vistaRapida;
     const p = new URLSearchParams(window.location.search);
-    const id = p.get("doc") || (indice ? indice.id : null);
+    const id = p.get("doc") || (indice[0] ? indice[0].id : null);
     if (id) cargarDocumento(id);
   };
   document.getElementById("tab-docs").onclick = () => {
@@ -39,7 +46,7 @@ function asociarEventos() {
   };
   document.getElementById("btn-copiar-prompt").onclick = () => {
     const txt = document.getElementById("input-ia").value;
-    const prompt = `Actua como Auditora Constitucional Forense de La Sinstitucion (GOLD STANDARD, 6 secciones romanas, cero URLs, citas Autor en "Obra" con ..., parametros 2026: REGAGE26e00100941917, 1.147 euros mensuales, 1.709.400 euros, 20% alquiler) y analiza el siguiente texto:\n\n${txt}`;
+    const prompt = `; [ESTADO: MOTOR=MASTER_PROMPT_1.0 | REGISTRO=REGAGE26e00100941917 | MODO=PRODUCCION_LIMPIA]\n// Aplica integramente las 6 secciones del MASTER PROMPT 1.0 (cero URLs, referencias legales en \`...\`, citas Autor en «Obra» sin negritas, cierre _______)\n\n${txt}`;
     if (navigator.clipboard) navigator.clipboard.writeText(prompt);
     document.getElementById("salida-ia").textContent =
       "Prompt copiado al portapapeles.\n\n" + prompt;
@@ -54,7 +61,7 @@ function renderizarLista(lista) {
     btn.className = "btn";
     btn.style.margin = "0.2rem";
     const num = item.id.replace("art_", "Art. ").replace(/^Art\. 0+/, "Art. ");
-    btn.textContent = `${num} — ${item.titulo.replace(/^#+\s*/, "").slice(0, 55)}`;
+    btn.textContent = `${num} — ${item.titulo.replace(/^#+\s*/, "").slice(0, 52)}`;
     btn.onclick = () => cargarDocumento(item.id);
     cont.appendChild(btn);
   });
@@ -92,11 +99,11 @@ async function cargarDocumento(id) {
 
     const titulosSec = {
       i_texto_literal_y_eficacia: "I. TEXTO LITERAL Y EXAMEN DE EFICACIA MATERIAL",
-      ii_contradicciones_organicas: "II. CONTRADICCIONES ORGANICAS Y NORMATIVAS",
+      ii_contradicciones_organicas: "II. CONTRADICCIONES ORGÁNICAS Y NORMATIVAS",
       iii_jurispridencia_control: "III. JURISPRUDENCIA Y DOCTRINA DE CONTROL",
-      iv_indicadores_empiricos: "IV. INDICADORES EMPIRICOS Y DATOS OFICIALES",
-      v_marco_teorico_critico: "V. MARCO TEORICO Y APARATO CRITICO",
-      vi_reclamaciones_minimos: "VI. RECLAMACIONES DE MINIMOS",
+      iv_indicadores_empiricos: "IV. INDICADORES EMPÍRICOS Y DATOS OFICIALES",
+      v_marco_teorico_critico: "V. MARCO TEÓRICO Y APARATO CRÍTICO",
+      vi_reclamaciones_minimos: "VI. RECLAMACIONES DE MÍNIMOS",
     };
 
     Object.entries(doc.secciones).forEach(([k, v], idx) => {
@@ -107,7 +114,7 @@ async function cargarDocumento(id) {
       h3.textContent = titulosSec[k] || k;
       const p = document.createElement("div");
       p.style.whiteSpace = "pre-line";
-      p.innerHTML = formatearTexto(v);
+      p.innerHTML = formatearTexto(limpiarSeccion(v));
       bloq.appendChild(h3);
       bloq.appendChild(p);
       cont.appendChild(bloq);
@@ -115,7 +122,7 @@ async function cargarDocumento(id) {
 
     const cierre = document.createElement("p");
     cierre.className = "cierre";
-    cierre.textContent = doc.cierre || "_______";
+    cierre.textContent = "_______";
     cont.appendChild(cierre);
 
     const hash = document.createElement("div");
@@ -133,7 +140,7 @@ async function iniciarWeb() {
     indice = await r.json();
     renderizarLista(indice);
     const params = new URLSearchParams(window.location.search);
-    const idInicial = params.get("doc") || (indice ? indice.id : null);
+    const idInicial = params.get("doc") || (indice[0] ? indice[0].id : null);
     if (idInicial) await cargarDocumento(idInicial);
   } catch (e) {
     document.getElementById("contenido-ficha").textContent =
