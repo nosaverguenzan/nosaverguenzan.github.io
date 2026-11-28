@@ -21,7 +21,7 @@ function limpiarSeccion(txt) {
 function pesoOrden(id) {
   if (id === "preambulo") return 0;
   const m = id.match(/^art_(\d+)$/);
-  if (m) return parseInt(m, 10);
+  if (m) return parseInt(id.replace("art_", ""), 10);
   if (id.startsWith("disp_adicional")) return 200;
   if (id.startsWith("disp_transitoria")) return 220;
   if (id.startsWith("disp_derogatoria")) return 240;
@@ -41,7 +41,7 @@ function coincideBloque(item, bloque) {
 function etiquetaCorta(item) {
   if (item.id === "preambulo") return "Preámbulo";
   const m = item.id.match(/^art_(\d+)$/);
-  if (m) return `Art. ${parseInt(m, 10)}`;
+  if (m) return `Art. ${parseInt(id.replace("art_", ""), 10)}`;
   if (item.id.startsWith("disp_")) return item.id.replace("disp_", "Disp. ").replace(/_/g, " ");
   return item.id;
 }
@@ -112,7 +112,7 @@ async function cargarDocumento(id) {
 
     const salto = document.createElement("nav");
     salto.className = "salto-secciones no-print";
-    salto.innerHTML = `<a href="#sec-0">I. Eficacia</a><a href="#sec-1">II. Leyes y Tratados</a><a href="#sec-2">III. Jurisprudencia</a><a href="#sec-3">IV. Indicadores</a><a href="#sec-4">V. Teoría Crítica</a><a href="#sec-5">VI. Mínimos</a>`;
+    salto.innerHTML = `<button type="button" onclick="document.getElementById('sec-0').scrollIntoView({behavior:'smooth'})">I. Eficacia</button><button type="button" onclick="document.getElementById('sec-1').scrollIntoView({behavior:'smooth'})">II. Leyes y Tratados</button><button type="button" onclick="document.getElementById('sec-2').scrollIntoView({behavior:'smooth'})">III. Jurisprudencia</button><button type="button" onclick="document.getElementById('sec-3').scrollIntoView({behavior:'smooth'})">IV. Indicadores</button><button type="button" onclick="document.getElementById('sec-4').scrollIntoView({behavior:'smooth'})">V. Teoría Crítica</button><button type="button" onclick="document.getElementById('sec-5').scrollIntoView({behavior:'smooth'})">VI. Mínimos</button>`;
     cont.appendChild(salto);
 
     const titulosSec = {
