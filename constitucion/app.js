@@ -1,6 +1,7 @@
 let indice = [];
 let vistaRapida = false;
 let docActualId = null;
+let bloqueActivo = "todos";
 
 function formatearTexto(txt) {
   return String(txt || "")
@@ -20,7 +21,7 @@ function limpiarSeccion(txt) {
 function pesoOrden(id) {
   if (id === "preambulo") return 0;
   const m = id.match(/^art_(\d+)$/);
-  if (m) return parseInt(m[1], 10);
+  if (m) return parseInt(m, 10);
   if (id.startsWith("disp_adicional")) return 200;
   if (id.startsWith("disp_transitoria")) return 220;
   if (id.startsWith("disp_derogatoria")) return 240;
@@ -28,12 +29,35 @@ function pesoOrden(id) {
   return 500;
 }
 
+function coincideBloque(item, bloque) {
+  if (bloque === "todos") return true;
+  if (bloque === "boe") return item.tipo !== "constitucion";
+  const p = pesoOrden(item.id);
+  if (bloque === "derechos") return p >= 0 && p <= 55;
+  if (bloque === "instituciones") return p >= 56 && p <= 260;
+  return true;
+}
+
 function etiquetaCorta(item) {
   if (item.id === "preambulo") return "Preámbulo";
   const m = item.id.match(/^art_(\d+)$/);
-  if (m) return `Art. ${parseInt(m[1], 10)}`;
+  if (m) return `Art. ${parseInt(m, 10)}`;
   if (item.id.startsWith("disp_")) return item.id.replace("disp_", "Disp. ").replace(/_/g, " ");
   return item.id;
+}
+
+function filtrarYRenderizar() {
+  const q = document.getElementById("buscador").value.toLowerCase().trim();
+  const filtrados = indice.filter((x) => {
+    if (!coincideBloque(x, bloqueActivo)) return false;
+    if (!q) return true;
+    return (
+      x.titulo.toLowerCase().includes(q) ||
+      x.subtitulo.toLowerCase().includes(q) ||
+      etiquetaCorta(x).toLowerCase().includes(q)
+    );
+  });
+  renderizarLista(filtrados);
 }
 
 function renderizarLista(lista) {
@@ -55,10 +79,11 @@ function renderizarLista(lista) {
 
 async function cargarDocumento(id) {
   const cont = document.getElementById("contenido-ficha");
-  const item = indice.find((x) => x.id === id);
+  const idxActual = indice.findIndex((x) => x.id === id);
+  const item = indice[idxActual];
   if (!item) return;
   docActualId = id;
-  renderizarLista(indice);
+  filtrarYRenderizar();
   cont.textContent = "Cargando auditoría...";
   try {
     const r = await fetch("./" + item.ruta + "?v=" + Date.now());
@@ -77,13 +102,18 @@ async function cargarDocumento(id) {
     const boe = document.createElement("div");
     boe.className = "banda-boe";
     const u = doc.ultima_interpretacion;
-    boe.innerHTML = `Última interpretación BOE: <strong>${u.fecha}</strong> | Estado: <strong>${u.estado_vigencia}</strong> | Referencia: <a href="${u.url_oficial}" target="_blank" rel="noopener noreferrer">${u.boe_id}</a>`;
+    boe.innerHTML = `Última interpretación BOE: <strong>${u.fecha}</strong> | Estado: <strong>${u.estado_vigencia}</strong> | Referencia: <strong>${u.boe_id}</strong>`;
     cont.appendChild(boe);
 
     const cita = document.createElement("blockquote");
     cita.className = "cita-literal-bloque";
     cita.innerHTML = formatearTexto(doc.cita_literal_bloque);
     cont.appendChild(cita);
+
+    const salto = document.createElement("nav");
+    salto.className = "salto-secciones no-print";
+    salto.innerHTML = `<a href="#sec-0">I. Eficacia</a><a href="#sec-1">II. Leyes y Tratados</a><a href="#sec-2">III. Jurisprudencia</a><a href="#sec-3">IV. Indicadores</a><a href="#sec-4">V. Teoría Crítica</a><a href="#sec-5">VI. Mínimos</a>`;
+    cont.appendChild(salto);
 
     const titulosSec = {
       i_texto_literal_y_eficacia: "I. TEXTO LITERAL Y EXAMEN DE EFICACIA MATERIAL",
@@ -98,12 +128,27 @@ async function cargarDocumento(id) {
       if (vistaRapida && idx !== 0 && idx !== 5) return;
       const bloq = document.createElement("div");
       bloq.className = "seccion-bloque";
+      bloq.id = `sec-${idx}`;
+      const cab = document.createElement("div");
+      cab.className = "cabecera-seccion";
       const h3 = document.createElement("h3");
       h3.textContent = titulosSec[k] || k;
+      const textoLimpio = limpiarSeccion(v);
+      const btnCop = document.createElement("button");
+      btnCop.className = "btn-copiar-sec no-print";
+      btnCop.textContent = "Copiar sección";
+      btnCop.onclick = () => {
+        const extracto = `${h2.textContent}\n${h3.textContent}\n\n${textoLimpio.replace(/`/g, "")}\n\n[Fuente: La Sinstitución · SHA-256: ${doc.sha256_ficha}]`;
+        if (navigator.clipboard) navigator.clipboard.writeText(extracto);
+        btnCop.textContent = "Copiada ✓";
+        setTimeout(() => (btnCop.textContent = "Copiar sección"), 1800);
+      };
+      cab.appendChild(h3);
+      cab.appendChild(btnCop);
       const p = document.createElement("div");
       p.style.whiteSpace = "pre-line";
-      p.innerHTML = formatearTexto(limpiarSeccion(v));
-      bloq.appendChild(h3);
+      p.innerHTML = formatearTexto(textoLimpio);
+      bloq.appendChild(cab);
       bloq.appendChild(p);
       cont.appendChild(bloq);
     });
@@ -117,6 +162,28 @@ async function cargarDocumento(id) {
     hash.className = "hash-bar";
     hash.textContent = `Verificación SHA-256: ${doc.sha256_ficha}`;
     cont.appendChild(hash);
+
+    const navSec = document.createElement("div");
+    navSec.className = "nav-secuencial no-print";
+    if (idxActual > 0) {
+      const prev = indice[idxActual - 1];
+      const bPrev = document.createElement("button");
+      bPrev.className = "btn";
+      bPrev.textContent = `← ${etiquetaCorta(prev)}`;
+      bPrev.onclick = () => { cargarDocumento(prev.id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      navSec.appendChild(bPrev);
+    } else {
+      navSec.appendChild(document.createElement("span"));
+    }
+    if (idxActual < indice.length - 1) {
+      const next = indice[idxActual + 1];
+      const bNext = document.createElement("button");
+      bNext.className = "btn";
+      bNext.textContent = `${etiquetaCorta(next)} →`;
+      bNext.onclick = () => { cargarDocumento(next.id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      navSec.appendChild(bNext);
+    }
+    cont.appendChild(navSec);
   } catch (e) {
     cont.textContent = "Error al cargar documento: " + e.message;
   }
@@ -125,32 +192,23 @@ async function cargarDocumento(id) {
 function asociarEventos() {
   document.getElementById("btn-imprimir").onclick = () => window.print();
   document.getElementById("btn-imprimir-ia").onclick = () => window.print();
-  document.getElementById("btn-vista").onclick = () => {
-    vistaRapida = !vistaRapida;
-    if (docActualId) cargarDocumento(docActualId);
-  };
-  document.getElementById("tab-docs").onclick = () => {
-    document.getElementById("panel-docs").classList.remove("oculto");
-    document.getElementById("panel-consultor").classList.add("oculto");
-  };
-  document.getElementById("tab-ia").onclick = () => {
-    document.getElementById("panel-consultor").classList.remove("oculto");
-    document.getElementById("panel-docs").classList.add("oculto");
-  };
-  document.getElementById("buscador").oninput = (e) => {
-    const q = e.target.value.toLowerCase().trim(); if (q) document.getElementById("acordeon-indice").setAttribute("open", "");
-    renderizarLista(
-      indice.filter(
-        (x) =>
-          x.titulo.toLowerCase().includes(q) ||
-          x.subtitulo.toLowerCase().includes(q) ||
-          etiquetaCorta(x).toLowerCase().includes(q)
-      )
-    );
-  };
+  document.getElementById("btn-vista").onclick = () => { vistaRapida = !vistaRapida; if (docActualId) cargarDocumento(docActualId); };
+  document.getElementById("btn-copiar-ia").onclick = () => { document.getElementById("panel-consultor").classList.remove("oculto"); document.getElementById("panel-docs").classList.add("oculto"); };
+  document.getElementById("tab-docs").onclick = () => { document.getElementById("panel-docs").classList.remove("oculto"); document.getElementById("panel-consultor").classList.add("oculto"); };
+  document.getElementById("tab-ia").onclick = () => { document.getElementById("panel-consultor").classList.remove("oculto"); document.getElementById("panel-docs").classList.add("oculto"); };
+  document.getElementById("buscador").oninput = () => { if (document.getElementById("buscador").value.trim()) document.getElementById("acordeon-indice").setAttribute("open", ""); filtrarYRenderizar(); };
+  document.querySelectorAll(".btn-filtro").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll(".btn-filtro").forEach((x) => x.classList.remove("activo"));
+      b.classList.add("activo");
+      bloqueActivo = b.dataset.bloque;
+      document.getElementById("acordeon-indice").setAttribute("open", "");
+      filtrarYRenderizar();
+    };
+  });
   document.getElementById("btn-copiar-prompt").onclick = () => {
     const txt = document.getElementById("input-ia").value;
-    const prompt = `; [ESTADO: MOTOR=MASTER_PROMPT_1.0 | REGISTRO=REGAGE26e00100941917 | MODO=PRODUCCION_LIMPIA]\n// Aplica íntegramente las 6 secciones del MASTER PROMPT 1.0 (cero URLs, referencias legales en \`...\`, citas Autor en «Obra» sin negritas, cierre _______)\n\n${txt}`;
+    const prompt = `; [ESTADO: MOTOR=MASTER_PROMPT_1.0 | REGISTRO=REGAGE26e00100941917 | MODO=PRODUCCION_LIMPIA]\n\n${txt}`;
     if (navigator.clipboard) navigator.clipboard.writeText(prompt);
     document.getElementById("salida-ia").textContent = "Prompt copiado al portapapeles.\n\n" + prompt;
   };
@@ -162,7 +220,7 @@ async function iniciarWeb() {
     const r = await fetch("./data/search_index.json?v=" + Date.now());
     const raw = await r.json();
     indice = raw.sort((a, b) => pesoOrden(a.id) - pesoOrden(b.id));
-    renderizarLista(indice);
+    filtrarYRenderizar();
     const params = new URLSearchParams(window.location.search);
     const idInicial = params.get("doc") || (indice.length ? indice.id : null);
     if (idInicial) await cargarDocumento(idInicial);
