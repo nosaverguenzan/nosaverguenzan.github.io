@@ -109,10 +109,23 @@ async function cargarDocumento(id) {
     cita.innerHTML = formatearTexto(doc.cita_literal_bloque);
     cont.appendChild(cita);
 
+    let secActual = 0;
+    const irASeccion = (n) => {
+      const target = document.getElementById(`sec-${n}`);
+      if (!target) return;
+      secActual = n;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.querySelectorAll(".btn-sec").forEach((b, i) => b.classList.toggle("sec-activa", i === n));
+    };
     const salto = document.createElement("nav");
     salto.className = "salto-secciones no-print";
-    salto.innerHTML = `<button type="button" onclick="document.getElementById('sec-0').scrollIntoView({behavior:'smooth'})">I. Eficacia</button><button type="button" onclick="document.getElementById('sec-1').scrollIntoView({behavior:'smooth'})">II. Leyes y Tratados</button><button type="button" onclick="document.getElementById('sec-2').scrollIntoView({behavior:'smooth'})">III. Jurisprudencia</button><button type="button" onclick="document.getElementById('sec-3').scrollIntoView({behavior:'smooth'})">IV. Indicadores</button><button type="button" onclick="document.getElementById('sec-4').scrollIntoView({behavior:'smooth'})">V. Teoría Crítica</button><button type="button" onclick="document.getElementById('sec-5').scrollIntoView({behavior:'smooth'})">VI. Mínimos</button>`;
+    salto.innerHTML = `<button type="button" id="sec-prev" title="Capítulo anterior">‹ Ant.</button>` +
+      ["I", "II", "III", "IV", "V", "VI"].map((r, i) => `<button type="button" class="btn-sec${i === 0 ? " sec-activa" : ""}" data-idx="${i}">${r}</button>`).join("") +
+      `<button type="button" id="sec-next" title="Siguiente capítulo">Sig. ›</button>`;
     cont.appendChild(salto);
+    salto.querySelectorAll(".btn-sec").forEach((b) => (b.onclick = () => irASeccion(parseInt(b.dataset.idx, 10))));
+    salto.querySelector("#sec-prev").onclick = () => irASeccion(Math.max(0, secActual - 1));
+    salto.querySelector("#sec-next").onclick = () => irASeccion(Math.min(5, secActual + 1));
 
     const titulosSec = {
       i_texto_literal_y_eficacia: "I. TEXTO LITERAL Y EXAMEN DE EFICACIA MATERIAL",
@@ -230,3 +243,14 @@ async function iniciarWeb() {
 
 asociarEventos();
 iniciarWeb();
+
+window.addEventListener("scroll", () => {
+  const btns = document.querySelectorAll(".btn-sec");
+  if (!btns.length) return;
+  let activa = 0;
+  for (let i = 0; i < 6; i++) {
+    const el = document.getElementById(`sec-${i}`);
+    if (el && el.getBoundingClientRect().top <= 110) activa = i;
+  }
+  btns.forEach((b, i) => b.classList.toggle("sec-activa", i === activa));
+}, { passive: true });
