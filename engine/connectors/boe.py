@@ -60,3 +60,7 @@ def obtener_novedades_boe(fecha_str: str | None = None) -> list[dict]:
                 "xml_podado": xml_podado,
             })
     return resultados
+
+
+def filtrar_sustancia_normativa(titulo: str, rango: str = "") -> bool:
+    return any(rg in f"{rango} {titulo}" for rg in RANGOS_OBJETIVO) and not any(x in titulo.lower() for x in ("corrección de errores", "correccion de errores", "nombramiento", "cese", "becas", "subvenciones"))
