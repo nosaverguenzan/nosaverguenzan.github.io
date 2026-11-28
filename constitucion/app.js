@@ -109,14 +109,12 @@ async function cargarDocumento(id) {
     cita.innerHTML = formatearTexto(doc.cita_literal_bloque);
     cont.appendChild(cita);
 
-    let secActual = -1;
     const sincronizarBarras = (n) => {
-      secActual = n;
       document.querySelectorAll(".btn-sec").forEach((b) => b.classList.toggle("sec-activa", parseInt(b.dataset.idx, 10) === n));
     };
     const irASeccion = (n) => {
       if (n < 0) {
-        document.getElementById("visor-ficha").scrollIntoView({ behavior: "smooth", block: "start" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
         sincronizarBarras(-1);
         return;
       }
@@ -128,13 +126,25 @@ async function cargarDocumento(id) {
     const crearBarraCaps = () => {
       const nav = document.createElement("nav");
       nav.className = "salto-secciones no-print";
-      nav.innerHTML = `<button type="button" class="act-prev" title="Capítulo anterior">‹ Ant.</button>` +
+      nav.innerHTML = `<button type="button" class="act-prev" title="Precepto anterior">‹ Ant.</button>` +
         `<button type="button" class="btn-sec sec-activa" data-idx="-1">↑ Inicio</button>` +
         ["I", "II", "III", "IV", "V", "VI"].map((r, i) => `<button type="button" class="btn-sec" data-idx="${i}">${r}</button>`).join("") +
-        `<button type="button" class="act-next" title="Siguiente capítulo">Sig. ›</button>`;
+        `<button type="button" class="act-next" title="Siguiente precepto">Sig. ›</button>`;
       nav.querySelectorAll(".btn-sec").forEach((b) => (b.onclick = () => irASeccion(parseInt(b.dataset.idx, 10))));
-      nav.querySelector(".act-prev").onclick = () => irASeccion(Math.max(-1, secActual - 1));
-      nav.querySelector(".act-next").onclick = () => irASeccion(Math.min(5, secActual + 1));
+      const bPrev = nav.querySelector(".act-prev");
+      const bNext = nav.querySelector(".act-next");
+      if (idxActual > 0) {
+        bPrev.onclick = () => { cargarDocumento(indice[idxActual - 1].id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      } else {
+        bPrev.disabled = true;
+        bPrev.style.opacity = "0.4";
+      }
+      if (idxActual < indice.length - 1) {
+        bNext.onclick = () => { cargarDocumento(indice[idxActual + 1].id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      } else {
+        bNext.disabled = true;
+        bNext.style.opacity = "0.4";
+      }
       return nav;
     };
     cont.appendChild(crearBarraCaps());
