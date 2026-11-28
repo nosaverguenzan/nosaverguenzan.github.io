@@ -40,8 +40,7 @@ function coincideBloque(item, bloque) {
 
 function etiquetaCorta(item) {
   if (item.id === "preambulo") return "Preámbulo";
-  const m = item.id.match(/^art_(\d+)$/);
-  if (m) return `Art. ${parseInt(id.replace("art_", ""), 10)}`;
+  if (item.id.startsWith("art_")) return `Art. ${parseInt(item.id.replace("art_", ""), 10)}`;
   if (item.id.startsWith("disp_")) return item.id.replace("disp_", "Disp. ").replace(/_/g, " ");
   return item.id;
 }
