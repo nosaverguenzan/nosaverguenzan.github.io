@@ -36,4 +36,4 @@ jobs:
           git config user.email "bot@sinstitucion.local"
           git add constitucion/
           git commit -m "Genera lote articulos CE" || true
-          git push
+          git pull --rebase --autostash && git push
