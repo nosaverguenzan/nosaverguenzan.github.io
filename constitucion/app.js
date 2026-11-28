@@ -196,8 +196,15 @@ async function cargarDocumento(id) {
     hash.className = "hash-bar";
     hash.textContent = `Verificación SHA-256: ${doc.sha256_ficha}`;
     cont.appendChild(hash);
+    if (window.crypto && window.crypto.subtle) {
+      const { sha256_ficha, ...sinHash } = doc;
+      const ordenado = Object.keys(sinHash).sort().reduce((acc, k) => { acc[k] = sinHash[k]; return acc; }, {});
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(ordenado))).then((buf) => {
+        const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex === sha256_ficha) hash.textContent = `✓ Integridad SHA-256 verificada en cliente: ${sha256_ficha}`;
+      }).catch(() => {});
+    }
 
-    cont.appendChild(crearBarraCaps());
     const navSec = document.createElement("div");
     navSec.className = "nav-secuencial no-print";
     if (idxActual > 0) {

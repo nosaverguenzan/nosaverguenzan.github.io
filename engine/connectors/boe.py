@@ -1,45 +1,62 @@
-from datetime import date, datetime
+import re
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from urllib.parse import urlunsplit
 import httpx
-from engine.config import BOE_DOC_XML_URL, BOE_SUMARIO_URL, BOE_WEB_PUBLICA_URL, EXCLUSIONES_TITULO, RANGOS_RELEVANTES
-from engine.normalizer import calcular_sha256, podar_xml_boe
+from engine.normalizer import calcular_sha256
 
-def filtrar_sustancia_normativa(titulo: str, rango: str) -> bool:
-    if rango not in RANGOS_RELEVANTES:
-        return False
-    t = titulo.lower()
-    return not any(e.lower() in t for e in EXCLUSIONES_TITULO)
+RANGOS_OBJETIVO = ("Ley", "Real Decreto-ley", "Real Decreto Legislativo", "Sentencia")
+
+
+def resolver_legislacion_consolidada(xml_texto: str, client: httpx.Client) -> str:
+    ids = sorted(set(re.findall(r"BOE-A-\d{4}-\d+", xml_texto)))[:3]
+    bloques = []
+    for bid in ids:
+        try:
+            u = urlunsplit(("https", "www.boe.es", f"/datosabiertos/api/legislacion-consolidada/id/{bid}/metadatos", "", ""))
+            r = client.get(u, headers={"Accept": "application/xml"}, timeout=15.0)
+            if r.status_code != 200:
+                continue
+            root = ET.fromstring(r.text)
+            tit = (root.findtext(".//titulo") or "").strip()
+            est = (root.findtext(".//estado_consolidacion") or "").strip()
+            if tit:
+                bloques.append(f"- Norma consolidada afectada ({bid} · {est}): {tit}")
+        except Exception:
+            continue
+    return "\n".join(bloques)
+
 
 def obtener_novedades_boe(fecha_str: str | None = None) -> list[dict]:
-    fecha = date.today() if not fecha_str or fecha_str == "today" else datetime.strptime(fecha_str, "%Y-%m-%d").date()
-    url = BOE_SUMARIO_URL.format(fecha=fecha.strftime("%Y%m%d"))
-    with httpx.Client(timeout=20.0, follow_redirects=True) as client:
-        r = client.get(url, headers={"Accept": "application/json"})
-        if r.status_code == 404:
+    hoy = fecha_str or datetime.now().strftime("%Y%m%d")
+    url_sumario = urlunsplit(("https", "www.boe.es", f"/datosabiertos/api/boe/sumario/{hoy}", "", ""))
+    resultados = []
+    with httpx.Client(timeout=25.0, follow_redirects=True) as client:
+        r = client.get(url_sumario, headers={"Accept": "application/xml"})
+        if r.status_code != 200:
             return []
-        r.raise_for_status()
-        return _extraer_items(r.json(), fecha.isoformat(), client)
-
-def _extraer_items(data: dict, fecha: str, client: httpx.Client) -> list[dict]:
-    res = []
-    diarios = data.get("data", {}).get("sumario", {}).get("diario", [])
-    if isinstance(diarios, dict): diarios = [diarios]
-    for d in diarios:
-        for s in d.get("seccion", []):
-            if s.get("@codigo") not in ("1", "T"): continue
-            deps = s.get("departamento", [])
-            if isinstance(deps, dict): deps = [deps]
-            for dep in deps:
-                epis = dep.get("epigrafe", [])
-                if isinstance(epis, dict): epis = [epis]
-                for epi in epis:
-                    items = epi.get("item", [])
-                    if isinstance(items, dict): items = [items]
-                    for it in items:
-                        bid = it.get("identificador", "")
-                        tit = it.get("titulo", "")
-                        rng = epi.get("@nombre", "")
-                        if filtrar_sustancia_normativa(tit, rng):
-                            x = client.get(BOE_DOC_XML_URL.format(boe_id=bid))
-                            x.raise_for_status()
-                            res.append({"boe_id": bid, "fecha": fecha, "rango": rng, "titulo": tit, "url_oficial": BOE_WEB_PUBLICA_URL.format(boe_id=bid), "sha256_xml": calcular_sha256(x.text), "xml_podado": podar_xml_boe(x.text)})
-    return res
+        root = ET.fromstring(r.text)
+        for item in root.findall(".//item"):
+            ident = (item.findtext("identificador") or "").strip()
+            titulo = (item.findtext("titulo") or "").strip()
+            if not ident or not any(titulo.startswith(rg) or f" {rg} " in titulo for rg in RANGOS_OBJETIVO):
+                continue
+            rango = next((rg for rg in RANGOS_OBJETIVO if titulo.startswith(rg) or f" {rg} " in titulo), "Disposición")
+            u_xml = urlunsplit(("https", "www.boe.es", f"/datosabiertos/api/legislacion-consolidada/id/{ident}", "", ""))
+            rx = client.get(u_xml, headers={"Accept": "application/xml"})
+            xml_bruto = rx.text if rx.status_code == 200 else titulo
+            contexto_previo = resolver_legislacion_consolidada(xml_bruto, client)
+            xml_podado = re.sub(r"<[^>]+>", " ", xml_bruto)
+            xml_podado = re.sub(r"\s+", " ", xml_podado).strip()[:9000]
+            if contexto_previo:
+                xml_podado += f"\n\nLEGISLACION CONSOLIDADA MODIFICADA:\n{contexto_previo}"
+            resultados.append({
+                "fecha": f"{hoy[:4]}-{hoy[4:6]}-{hoy[6:8]}",
+                "boe_id": ident,
+                "rango": rango,
+                "titulo": titulo,
+                "url_oficial": urlunsplit(("https", "www.boe.es", "/buscar/doc.php", f"id={ident}", "")),
+                "sha256_xml": calcular_sha256(xml_bruto),
+                "xml_podado": xml_podado,
+            })
+    return resultados
