@@ -9,7 +9,10 @@ def calcular_sha256(contenido: str | bytes) -> str:
     return hashlib.sha256(contenido).hexdigest()
 
 
-def normalizar_tipografia(texto: str) -> str:
+def normalizar_tipografia(texto):
+    if isinstance(texto, dict): texto = "\n\n".join(f"{k}: {v}" for k, v in texto.items())
+    elif isinstance(texto, list): texto = "\n\n".join(str(x) for x in texto)
+    texto = str(texto)
     # Convertir comillas rectas en comillas latinas en citas
     texto = re.sub(r'"([^"\n]+)"', r"«\1»", texto)
     # Normalizar puntos suspensivos
