@@ -164,7 +164,7 @@ async function iniciarWeb() {
     indice = raw.sort((a, b) => pesoOrden(a.id) - pesoOrden(b.id));
     renderizarLista(indice);
     const params = new URLSearchParams(window.location.search);
-    const idInicial = params.get("doc") || (indice ? indice.id : null);
+    const idInicial = params.get("doc") || (indice.length ? indice.id : null);
     if (idInicial) await cargarDocumento(idInicial);
   } catch (e) {
     document.getElementById("contenido-ficha").textContent = "Error cargando índice: " + e.message;
