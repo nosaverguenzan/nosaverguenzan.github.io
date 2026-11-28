@@ -4,7 +4,7 @@ from engine.prompts import SYSTEM_PROMPT_AUDITORA
 from engine.schemas import FichaDoctrinal, MetadatosBOE, SeccionesGoldStandard, ValidationError
 
 def _extraer_json(txt: str) -> dict:
-    limpio = re.sub(rB"^```(?:json)?\s*|\s*```$", "", txt.strip(), flags=re.IGNORECASE)
+    limpio = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt.strip(), flags=re.IGNORECASE)
     ini, fin = limpio.find("{"), limpio.rfind("}")
     if ini != -1 and fin != -1:
         limpio = limpio[ini : fin + 1]
