@@ -14,7 +14,7 @@ def generar_lote(desde: int = 1, hasta: int = 10):
         dest = Path("constitucion/data/constitucion") / f"art_{str(n).zfill(3)}.json"
         if dest.exists(): continue
         data = _get_art(n)
-        sec = SeccionesGoldStandard(i_texto_literal_y_eficacia=normalizar_tipografia(data["i_texto_literal_y_eficacia"]), ii_contradicciones_organicas=normalizar_tipografia(data["ii_contradicciones_organicas"]), iii_jurispridencia_control=normalizar_tipografia(data["iii_jurispridencia_control"]), iv_indicadores_empiricos=normalizar_tipografia(data["iv_indicadores_empiricos"]), v_marco_teorico_critico=normalizar_tipografia(data["v_marco_teorico_critico"]), vi_reclamaciones_minimos=normalizar_tipografia(data["vi_reclamaciones_minimos"]))
+        sec = SeccionesGoldStandard(i_texto_literal_y_eficacia=normalizar_tipografia(data.get("i_texto_literal_y_eficacia"", )), ii_contradicciones_organicas=normalizar_tipografia(data.get("ii_contradicciones_organicas"", )), iii_jurispridencia_control=normalizar_tipografia(data.get("iii_jurispridencia_control"", )), iv_indicadores_empiricos=normalizar_tipografia(data.get("iv_indicadores_empiricos"", )), v_marco_teorico_critico=normalizar_tipografia(data.get("v_marco_teorico_critico"", )), vi_reclamaciones_minimos=normalizar_tipografia(data.get("vi_reclamaciones_minimos"]))
         f = FichaDoctrinal(id=f"art_{str(n).zfill(3)}", tipo_fuente="constitucion", numero_articulo=str(n), titulo_encabezado=data["titulo_encabezado"], subtitulo_pregunta=data["subtitulo_pregunta"], cita_literal_bloque=data["cita_literal_bloque"], ultima_interpretacion=meta, historial_boe=[meta], secciones=sec)
         dest.write_text(f.to_json(), encoding="utf-8")
     construir_sitio()
