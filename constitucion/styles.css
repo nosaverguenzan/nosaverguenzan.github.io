@@ -31,3 +31,14 @@ textarea {width:100%;min-height:140px;padding:0.85rem;box-sizing:border-box;bord
   .layout-docs { grid-template-columns: 1fr; gap: 1rem; }
   .sidebar-indice { position: static; max-height: none; }
 }
+
+#contenido-ficha code {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: inherit;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+}
+.cita-literal-bloque {
+  white-space: pre-line;
+}
