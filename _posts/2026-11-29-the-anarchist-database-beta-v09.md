@@ -1,8 +1,10 @@
 ---
-layout: post
+layout: default
 title: "Publicada la beta abierta de «The Anarchist Database», una imprenta criptográfica y biblioteca offline sin nube ni tokens"
+categoria: "HERRAMIENTAS LIBRES"
 kicker: "HERRAMIENTAS LIBRES · 29 DE NOVIEMBRE DE 2026"
 date: 2026-11-29 19:15:00 +0100
+resumen: "El proyecto pone a disposición pública una aplicación de código abierto bajo dominio público (CC0) que permite consultar millones de fragmentos filosóficos y hemeroteca libertaria directamente desde el teléfono móvil, sin servidores centrales y con verificación SHA-256."
 lead: "El proyecto pone a disposición pública una aplicación de código abierto bajo dominio público (CC0) que permite consultar millones de fragmentos filosóficos y hemeroteca libertaria directamente desde el teléfono móvil, sin servidores centrales y con verificación SHA-256."
 ---
 
