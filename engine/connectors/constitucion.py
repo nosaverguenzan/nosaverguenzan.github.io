@@ -56,7 +56,7 @@ def _contexto_corpus(pid: str) -> str:
 def _generar_uno(n: int, sobrescribir: bool = False):
     file_id, pid, nombre = _id_precepto(n)
     dest = Path("constitucion/data/constitucion") / f"{file_id}.json"
-    if n == 47:
+    if n in (0, 47):
         return
     if dest.exists() and not sobrescribir:
         return
