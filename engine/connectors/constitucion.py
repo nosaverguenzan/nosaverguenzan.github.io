@@ -48,7 +48,7 @@ def _contexto_corpus(pid: str) -> str:
     for c in paq.get("citas_md", []):
         lineas.append(f"- Cita verificada (Seccion V): {c['autor']} en «{c['obra']}» ({c['pagina']}): «{c['texto']}»")
     for r in paq.get("recs", []):
-        lineas.append(f"- Eje critico [{r['col']}] ({r['autor']} en «{r['obra']}»): «{r['texto']}»")
+        lineas.append(f"- Eje critico ({r['autor']} en «{r['obra']}»): «{r['texto']}»")
     return "\n".join(lineas)
 
 
@@ -59,6 +59,9 @@ def _generar_uno(n: int, sobrescribir: bool = False):
         return
     texto_oficial = TEXTO_BOE.get(pid, "")
     ctx = _contexto_corpus(pid)
+    extra_168 = ""
+    if n == 168:
+        extra_168 = "\nESTE ES EL ARTICULO 168 CE: Despliega aqui en exclusiva el programa constituyente completo de 9 macro-ejes y los parametros materiales 2026: Enmienda a la Totalidad `REGAGE26e00100941917`, Renta Basica Universal `1.147 euros mensuales` (`13.764 euros anuales`), limite de acumulacion patrimonial `1.709.400 euros` (`100 x SMI anual`) y tope de alquiler `20 %`.\n"
     extra_168 = ""
     if n == 168:
         extra_168 = "\nESTE ES EL ARTICULO 168 CE: Despliega aqui en exclusiva el programa constituyente completo de 9 macro-ejes y los parametros materiales 2026: Enmienda a la Totalidad `REGAGE26e00100941917`, Renta Basica Universal `1.147 euros mensuales` (`13.764 euros anuales`), limite de acumulacion patrimonial `1.709.400 euros` (`100 x SMI anual`) y tope de alquiler `20 %`.\n"

@@ -66,7 +66,7 @@ function renderizarLista(lista) {
   lista.forEach((item) => {
     const btn = document.createElement("button");
     btn.className = "item-indice" + (item.id === docActualId ? " activo" : "");
-    const limpio = item.titulo.replace(/^#+\s*/, "").replace(/^LA SINSTITUCION[^:·]*[:·]\s*/i, "").replace(/^(?:ART[ÍI]CULO|PRE[ÁA]MBULO|DISPOSICI[ÓO]N)[^:]*:\s*/i, "");
+    const limpio = item.titulo.replace(/^#+\s*/, "").replace(/^LA SINSTITUCION[^:·]*[:·]\s*/i, "").replace(/^(?:ART[ÍI]CULO\s+\d+|PRE[ÁA]MBULO|DISPOSICI[ÓO]N\s+[A-ZÁÉÍÓÚ\s]+)(?:\s+DE\s+LA\s+CONSTITUCI[ÓO]N\s+ESPA[ÑN]OLA(?:\s+DE\s+1978)?)?[:.\-—\s]*/i, "");
     btn.innerHTML = `<strong>${etiquetaCorta(item)}</strong> ${limpio.slice(0, 82)}`;
     btn.onclick = () => {
       cargarDocumento(item.id);
