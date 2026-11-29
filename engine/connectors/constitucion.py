@@ -79,7 +79,7 @@ def _generar_uno(n: int, sobrescribir: bool = False):
         "- En Seccion V teje un ensayo filosofico humano y articulado integrando las citas verificadas adjuntas bajo Autor en «Obra» sin negritas.\n"
         "- En Seccion VI redacta 4 o 5 parrafos en primera persona plural (Reclamamos...) SIN titulos ni diccionarios.\n"
         "- Prohibido escribir [DATO_PENDIENTE_VERIFICACION] ni URLs.\n"
-        "Devuelve JSON plano con las claves exactas: titulo_encabezado, subtitulo_pregunta, "
+        "Devuelve JSON plano con las claves exactas: titulo_encabezado (obligatoriamente en mayusculas con formato PREAMBULO / ARTICULO X DE LA CONSTITUCION ESPANOLA DE 1978: TITULO DOCTRINAL CONCRETO, nunca generico), subtitulo_pregunta, "
         "i_texto_literal_y_eficacia, ii_contradicciones_organicas, iii_jurisprudencia_control, "
         f"iv_indicadores_empiricos, v_marco_teorico_critico, vi_reclamaciones_minimos.\n{ctx}"
     )
