@@ -19,7 +19,7 @@ La herramienta responde a un problema recurrente en la conservación de la memor
 
 ## Código fuente bajo Dominio Público (CC0)
 
-Todo el código fuente, los manifiestos legibles por máquinas (`llms.txt`) y los scripts de generación de cartuchos se entregan al dominio público sin reserva de derechos y pueden descargarse directamente desde esta página:
+Todo el código fuente, los manifiestos legibles por máquinas (`llms.txt`) y los scripts de generación de cartuchos se entregan al dominio público sin reserva de derechos. **Una vez descargado el paquete, lee el archivo `README.md` incluido en su interior para seguir las instrucciones paso a paso de instalación y arranque** (en Windows, Linux, macOS o Android mediante Termux):
 
 * **[Descargar código fuente — The Anarchist Database v0.9-beta (.zip)](/descargas/the-anarchist-database-v0.9-beta.zip)**
 * **[Descargar Biblioteca Maestra y Catálogo Indexado — Cartuchos Offline v1 (1,6 GB + SHA-256 en GitHub Releases)](https://github.com)** *(requiere ~6 GB libres para descargar y descomprimir con `gunzip` en `db/` o `cartuchos/`; ocupa 3,9 GB finales)*
