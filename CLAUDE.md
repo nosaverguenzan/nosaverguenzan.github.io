@@ -1,7 +1,7 @@
 # Instrucciones de Proyecto — La Sinstitución (`nosaverguenzan.org`)
 
 ## Objetivo
-Generar y auditar los preceptos pendientes de la Constitución Española de 1978 (`1` a `169` y Disposiciones `170` a `184`) en formato JSON dentro de `constitucion/data/constitucion/`, siguiendo estrictamente el `SYSTEM_PROMPT_AUDITORA` definido en `engine/prompts.py` y el esquema Pydantic de `engine/schemas.py`.
+Generar y auditar los preceptos pendientes de la Constitución Española de 1978 (`1` a `169` y Disposiciones `170` a `184`) en formato JSON dentro de `constitucion/data/constitucion/`, siguiendo palabra por palabra el documento íntegro `MASTER_PROMPT_1_0.pdf` de la raíz (y `engine/prompts.py`) y el esquema Pydantic de `engine/schemas.py`.
 
 ## Archivos clave y fuentes de verdad (grounding obligatorio)
 - **Prompt maestro:** `engine/prompts.py` (`SYSTEM_PROMPT_AUDITORA`, MÁSTER PROMPT 1.0).
