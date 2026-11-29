@@ -21,7 +21,7 @@ La herramienta responde a un problema recurrente en la conservación de la memor
 
 Todo el código fuente, los manifiestos legibles por máquinas (`llms.txt`) y los scripts de creación de bibliotecas se entregan al dominio público sin reserva de derechos.
 
-El paquete descargable incluye un archivo **`README.md` con todas las instrucciones detalladas paso a paso** para instalar y arrancar el programa tanto en ordenador de sobremesa (con lanzadores directos para Windows, Linux y macOS) como en teléfono móvil Android mediante Termux:
+El paquete descargable es **autoejecutable** (descomprime automáticamente las bases de datos al arrancar y abre el navegador) e incluye un archivo **`README.md` con las instrucciones** junto con lanzadores directos para **Windows, Linux, macOS y Android (Termux / Termux:Widget)**:
 
 * **[Descargar código fuente e instrucciones — The Anarchist Database v0.9-beta (.zip)](/descargas/the-anarchist-database-v0.9-beta.zip)**
-* **[Descargar Biblioteca Maestra y Catálogo Indexado — Bases de datos v1 (1,6 GB + SHA-256 en GitHub Releases)](https://github.com)** *(requiere alrededor de 6 GB libres para descargar y descomprimir dentro de la carpeta `db/` o `cartuchos/`; ocupa 3,9 GB finales)*
+* **[Descargar Biblioteca Maestra y Catálogo Indexado — Bases de datos v1 (1,6 GB + SHA-256 en GitHub Releases)](https://github.com)** *(soltar los `.gz` dentro de `db/` o `cartuchos/` y arrancar; requiere alrededor de 6 GB libres durante la descompresión automática y ocupa 3,9 GB finales)*
