@@ -1,3 +1,4 @@
+import time
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -55,8 +56,11 @@ def _contexto_corpus(pid: str) -> str:
 def _generar_uno(n: int, sobrescribir: bool = False):
     file_id, pid, nombre = _id_precepto(n)
     dest = Path("constitucion/data/constitucion") / f"{file_id}.json"
+    if n == 47:
+        return
     if dest.exists() and not sobrescribir:
         return
+    time.sleep(1.5)
     texto_oficial = TEXTO_BOE.get(pid, "")
     ctx = _contexto_corpus(pid)
     extra_168 = ""
@@ -118,6 +122,6 @@ def _generar_uno(n: int, sobrescribir: bool = False):
 
 
 def generar_lote(desde: int = 0, hasta: int = 10, sobrescribir: bool = False):
-    with ThreadPoolExecutor(max_workers=5) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         list(ex.map(lambda n: _generar_uno(n, sobrescribir), range(desde, hasta + 1)))
     construir_sitio()
