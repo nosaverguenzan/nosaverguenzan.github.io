@@ -1,7 +1,7 @@
 (function(){
-  const FK="adb_web_feeds_v4", AK="adb_web_rss_arts_v1", CK="adb_web_cart_v1";
+  const FK="adb_web_feeds_v5", AK="adb_web_rss_arts_v1", CK="adb_web_cart_v2";
   const CARTS=["cerebro_demotico.sqlite (Catálogo + Cerebro CC0)","rss_feed.sqlite (Hemeroteca RSS Local)"];
-  const getCart=()=>localStorage.getItem(CK)||CARTS;
+  const getCart=()=>localStorage.getItem(CK)||CARTS[0];
   const setCart=c=>localStorage.setItem(CK,c);
   const gf=()=>{try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)return p;}}catch(e){}const d=window.ADB_DEFAULT_FEEDS||[];localStorage.setItem(FK,JSON.stringify(d));return d;};
   const sf=a=>localStorage.setItem(FK,JSON.stringify(a));
@@ -11,7 +11,7 @@
   let dbP=null;
   const gdb=()=>dbP||(dbP=(async()=>{
     const SQL=await initSqlJs({locateFile:f=>"/assets/js/"+f});
-    const r=await fetch(window.ADB_CORPUS.catalogoUrl+"?download=true",{redirect:"follow"});
+    const r=await fetch("/assets/db/catalogo_obras.sqlite");
     if(!r.ok)throw new Error("HTTP "+r.status);
     return new SQL.Database(new Uint8Array(await r.arrayBuffer()));
   })());
@@ -38,9 +38,10 @@
       if(sel){sel.innerHTML="";CARTS.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;if(c===act)o.selected=true;sel.appendChild(o);});}
       return jr({act,lista:CARTS,cartucho_activo:act,cartuchos:CARTS});
     }
-    if(p==="/api/cambiar_cartucho"){
+    if(p==="/api/cartucho" || p==="/api/cambiar_cartucho"){
       const b=JSON.parse(ini.body||"{}");
-      if(b.cartucho) setCart(b.cartucho);
+      const selC = b.cartucho || b.nombre || b.act;
+      if(selC) setCart(selC);
       return jr({ok:true,act:getCart()});
     }
     if(p==="/api/feeds")return jr({feeds:gf(),last_sync:localStorage.getItem("adb_web_ls")||"Guardado en tu navegador"});
