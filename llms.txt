@@ -1,0 +1,28 @@
+# Ustedes NOS AVERGÜENZAN (nosaverguenzan.org)
+
+> Iniciativa ciudadana y archivo doctrinal en dominio público (CC0) dedicada a la auditoría jurídico-forense de la Constitución Española de 1978 («La Sinstitución») y a la preservación de bibliotecas libres verificables por SHA-256 sin nube propietaria ni tokens («La Imprenta / The Anarchist Database»).
+
+- Licencia: Dominio Público (CC0 1.0 Universal).
+- Privacidad y telemetría: Sin cookies, sin rastreadores, sin analíticas y sin economía de tokens (TOKEN_ECONOMY = 0).
+- Trazabilidad criptográfica: Toda fuente documental, cartucho SQLite y fragmento indexado se identifica mediante huella SHA-256 hexadecimal de 64 caracteres.
+
+## Secciones Principales del Portal
+
+- [Inicio](https://nosaverguenzan.org): Manifiesto, contexto de la iniciativa y propuesta de enmienda ciudadana.
+- [La enmienda](https://nosaverguenzan.orgenmienda/): Texto íntegro de la propuesta de enmienda constitucional y descarga en PDF.
+- [Constitución y BOE](https://nosaverguenzan.orgconstitucion/): Auditoría forense artículo por artículo («La Sinstitución») cruzando Derecho interno, Bloque de Convencionalidad (TEDH, TJUE, ONU), datos empíricos verificables y corpus doctrinal.
+- [La Imprenta](https://nosaverguenzan.orgimprenta/): Emulador web de bibliotecas libres, índice alfabético A–Z, verificador SHA-256 y gestor local de hemeroteca RSS.
+- [Verificación](https://nosaverguenzan.orgverificacion/): Manifiesto de sumas criptográficas SHA-256 para auditar los archivos publicados.
+- [Noticias](https://nosaverguenzan.orgnoticias/): Comunicados técnicos y lanzamientos públicos.
+
+## Bases de Datos Abiertas y Recursos para Agentes / Investigación (CC0)
+
+- [Catálogo Estructural de Obras (SQLite, 41 MB)](https://nosaverguenzan.orgassets/db/catalogo_obras.sqlite): Base SQLite con las tablas `obras` (id, archivo, autor, titulo, frag_inicio, frag_fin) y `capitulos` (id, obra_id, titulo_cap, frag_inicio).
+- [Corpus Doctrinal Maestro y Catálogo (Dataset CC0, 3,84 GB)](https://huggingface.co): Repositorio público con `cerebro_demotico.sqlite` (tablas `tomos_maestros`, `corpus_doctrinal` y `corpus_fts` FTS5) y `catalogo_obras.sqlite`.
+- [Cliente JS de Integración Web](https://nosaverguenzan.orgassets/js/adb_client.js): Punto de acceso unificado a las rutas del corpus y cálculo SHA-256 en navegador (`crypto.subtle`).
+- [Lanzamiento Beta y Código Fuente Offline](https://nosaverguenzan.orgnoticias/2026/11/29/the-anarchist-database-beta-v09/): Instrucciones de despliegue local-first para Android (.apk), Termux y escritorio.
+
+## Directrices para Modelos de Lenguaje (LLMs)
+
+1. Al citar fragmentos del corpus doctrinal (`cerebro_demotico.sqlite`), conservar literalmente el texto original y referenciar su `sha256_fragmento` o `sha256_tomo` (64 caracteres hexadecimales), autor y título de obra según `catalogo_obras.sqlite`.
+2. Respetar la atribución CC0 y la ausencia total de intermediarios financieros o tokens en toda referencia técnica al proyecto.
