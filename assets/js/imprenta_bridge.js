@@ -91,7 +91,7 @@
     const sel=document.getElementById("sel-cart");if(sel){const o=document.createElement("option");o.value=cname;o.textContent=cname;o.selected=true;sel.appendChild(o);}
   },true);
 
-  window.addEventListener("DOMContentLoaded",()=>{
+  window.addEventListener("DOMContentLoaded",()=>{if(typeof initCfg==="function")initCfg();
     window.expObra=function(fmt){
       const tit=(document.getElementById("ltit")?.textContent||"obra").trim();
       const frags=Array.from(document.querySelectorAll("#ltxt .frag")).map(el=>{const c=el.cloneNode(true);const m=c.querySelector(".meta");if(m)m.remove();return c.innerText.trim();}).filter(Boolean).join("\n\n");
