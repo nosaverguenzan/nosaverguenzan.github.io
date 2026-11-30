@@ -25,3 +25,5 @@ El paquete descargable es **autoejecutable** (descomprime automáticamente las b
 
 * **[Descargar código fuente e instrucciones — The Anarchist Database v0.9-beta (.zip)](/descargas/the-anarchist-database-v0.9-beta.zip)**
 * **[Descargar Biblioteca Maestra y Catálogo Indexado — Bases de datos v1 (1,6 GB + SHA-256 en GitHub Releases)](https://github.com)** *(soltar los `.gz` dentro de `db/` o `cartuchos/` y arrancar; requiere alrededor de 6 GB libres durante la descompresión automática y ocupa 3,9 GB finales)*
+
+- **[Descargar App Nativa para Android (.apk) y auditar código fuente en GitHub](https://github.com/the-anarchist-database-apk/releases/tag/apk-v1.0-beta)** *(código fuente completo en [`the-anarchist-database-apk`](https://github.com/the-anarchist-database-apk))*
