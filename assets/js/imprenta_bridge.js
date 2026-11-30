@@ -275,6 +275,10 @@ if(typeof initCfg==="function")initCfg();
       if(window._adbBiblioCompletada&&ini>1)return jr({fragmentos:[]});
       window._adbBiblioCompletada=false;
       let startId=ini>0?ini:(oid>0?oid:1),bNum=Math.max(1,Math.ceil(startId/15000)),db=await getBloqueDb(bNum);
+      const cg=await getCatGlobal(),obMeta=cg.find(x=>Number(x.id)===oid||Number(x.inicio)===startId);
+      if(!db&&bNum>1&&obMeta&&Math.abs(startId-Number(obMeta.inicio))<=5){
+        return jr({titulo:obMeta.titulo,autor:obMeta.autor,fragmentos:[{indice:startId,texto:"Esta obra pertenece al Bloque #"+String(bNum).padStart(3,"0")+" (fragmentos "+((bNum-1)*15000+1)+"–"+(bNum*15000)+"), pendiente de subida al repositorio remoto CC0. Puedes leerla ya en la App Android (.apk) offline.",sha256:"0".repeat(64)}]});
+      }
       if(!db&&ini>1){
         const db1=await getBloqueDb(1),prog=gp().obras||{};let nextUnreadId=null;
         if(db1){const sU=db1.prepare("SELECT DISTINCT obra_id_real,id_ini_obra FROM corpus_doctrinal WHERE obra_id_real IS NOT NULL ORDER BY id ASC");while(sU.step()){const rw=sU.getAsObject();if(!prog[String(rw.obra_id_real)]?.completado){nextUnreadId=Number(rw.id_ini_obra||1);break;}}sU.free();}
