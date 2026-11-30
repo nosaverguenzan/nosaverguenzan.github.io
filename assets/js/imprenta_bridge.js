@@ -19,7 +19,7 @@
   ];
   const CARTS=["cerebro_web.sqlite (Catálogo + Corpus Web)","rss_feed.sqlite (Hemeroteca RSS Local)"];
   const customDbs={};
-  const getCart=()=>{const v=localStorage.getItem(CK);return (v&&CARTS.includes(v))?v:CARTS.at(0);};
+  const isReload=(performance.getEntriesByType("navigation").at(0)?.type==="reload");if(isReload)localStorage.setItem(CK,CARTS.at(0));const getCart=()=>{const v=localStorage.getItem(CK);return (v&&CARTS.includes(v))?v:CARTS.at(0);};
   const setCart=c=>{localStorage.setItem(CK,c);const s=document.getElementById("sel-cart");if(s)s.value=c;};
   const isRssCart=()=>getCart().toLowerCase().includes("rss");
   const gf=()=>{try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)return p;}}catch(e){}localStorage.setItem(FK,JSON.stringify(REAL_RSS));return REAL_RSS;};
