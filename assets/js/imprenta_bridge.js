@@ -1,7 +1,7 @@
 (function(){
-  const FK="adb_web_feeds_v5", AK="adb_web_rss_arts_v1", CK="adb_web_cart_v3";
+  const FK="adb_web_feeds_v6", AK="adb_web_rss_arts_v2", CK="adb_web_cart_v4";
   const CARTS=["cerebro_demotico.sqlite (Catálogo + Cerebro CC0)","rss_feed.sqlite (Hemeroteca RSS Local)"];
-  const getCart=()=>localStorage.getItem(CK)||CARTS;
+  const getCart=()=>localStorage.getItem(CK)||CARTS.at(0);
   const setCart=c=>{localStorage.setItem(CK,c);const s=document.getElementById("sel-cart");if(s)s.value=c;};
   const gf=()=>{try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)return p;}}catch(e){}const d=window.ADB_DEFAULT_FEEDS||[];localStorage.setItem(FK,JSON.stringify(d));return d;};
   const sf=a=>localStorage.setItem(FK,JSON.stringify(a));
@@ -27,6 +27,22 @@
       titulo:String(r.titulo||r.title||r.archivo||"Sin título").trim(),
       frag_inicio:ini, frag_fin:fin, pags, leido:false
     };
+  }
+
+  async function fetchXmlProxy(url){
+    const proxies=[
+      "https://codetabs.com"+encodeURIComponent(url),
+      "https://allorigins.win"+encodeURIComponent(url)
+    ];
+    for(const pu of proxies){
+      try{
+        const ctrl=new AbortController(), tm=setTimeout(()=>ctrl.abort(),7000);
+        const r=await _f(pu,{signal:ctrl.signal});
+        clearTimeout(tm);
+        if(r.ok){const t=await r.text();if(t.includes("<item")||t.includes("<entry"))return t;}
+      }catch(e){}
+    }
+    return "";
   }
 
   const _f=window.fetch.bind(window);
@@ -71,10 +87,10 @@
     }
     if(p==="/api/sincronizar_rss"){
       const arts=ga(),seen=new Set(arts.map(a=>a.titulo));let nuevos=0;
-      await Promise.allSettled(gf().slice(0,15).map(async f=>{
-        const r=await _f("https://allorigins.win"+encodeURIComponent(f.url));
-        if(r.ok){
-          const doc=new DOMParser().parseFromString(await r.text(),"text/xml");
+      await Promise.allSettled(gf().slice(0,14).map(async f=>{
+        const xmlTxt=await fetchXmlProxy(f.url);
+        if(xmlTxt){
+          const doc=new DOMParser().parseFromString(xmlTxt,"text/xml");
           doc.querySelectorAll("item,entry").forEach((it,idx)=>{
             if(idx>=6)return;
             const tit=(it.querySelector("title")?.textContent||"").trim();
@@ -93,7 +109,7 @@
       if(p==="/api/catalogo")return jr({obras:res.map((a,i)=>({id:i+1,autor:a.autor,titulo:a.titulo,pags:1,leido:false}))});
       if(p==="/api/buscar")return jr({resultados:res.slice(0,60).map((a,i)=>({id:i+1,obra:a.titulo,autor:a.autor,texto:a.texto,sha256:"rss_local_"+String(i+1).padStart(54,"0")}))});
       if(p==="/api/obra"){
-        const idx=Math.max(0,Number(u.searchParams.get("id")||1)-1), a=arts[idx]||{titulo:"Sin entrada",autor:"RSS",texto:"Sincroniza tus feeds en V. Fuentes RSS."};
+        const idx=Math.max(0,Number(u.searchParams.get("id")||1)-1), a=arts.at(idx)||{titulo:"Sin entrada",autor:"RSS",texto:"Pulsa Sincronizar todas en V. Fuentes RSS."};
         return jr({titulo:a.titulo,autor:a.autor,fragmentos:[{id:idx+1,texto:a.texto,sha256:"rss_local_"+String(idx+1).padStart(54,"0")}]});
       }
       return jr({capitulos:[]});
@@ -128,7 +144,7 @@
       const db=await gdb(),oid=Number(u.searchParams.get("id")||0);
       const st=db.prepare("SELECT rowid as id,* FROM obras WHERE rowid=?");st.bind([oid]);
       const o=st.step()?normObra(st.getAsObject()):{titulo:"Obra",autor:"Corpus CC0",archivo:"",frag_inicio:0,frag_fin:0};st.free();
-      return jr({titulo:o.titulo,autor:o.autor,fragmentos:[{id:o.frag_inicio||1,texto:"Obra verificada en el Dataset CC0 ("+o.archivo+") · Rango de fragmentos "+o.frag_inicio+"–"+o.frag_fin+". Para leer el texto completo sin conexión descarga la App Android (.apk) o el cartucho cerebro_demotico.sqlite en Descargas e instrucciones.",sha256:"cc0_"+String(oid).padStart(60,"0")}]});
+      return jr({titulo:o.titulo,autor:o.autor,fragmentos:[{id:o.frag_inicio||1,texto:"Obra verificada en el Dataset CC0 ("+o.archivo+") · Rango de fragmentos "+o.frag_inicio+"–"+o.frag_fin+". Para lectura íntegra offline descarga la app Android (.apk) en Descargas e instrucciones.",sha256:"cc0_"+String(oid).padStart(60,"0")}]});
     }
     return jr({ok:true});
   };
