@@ -145,7 +145,7 @@
       const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim().toLowerCase();
       let res=arts;
       if(lt)res=res.filter(a=>normStr(a.autor||a.titulo).startsWith(lt));
-      if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+a.texto+" "+(a.medio||""),q));
+      res=res.filter(a=>!isObraLeida(a.id));if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+a.texto+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
       if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>({id:a.id,autor:a.autor,titulo:a.titulo,paginas:calcPags(a.texto),completado:false,ultimo:1}))});}
       if(p==="/api/buscar"){window._adbRssState=null;const off=Number(u.searchParams.get("off")||0);return jr(res.slice(off,off+40).map(a=>{const body=a.fullTxt||a.texto||"",tp=calcPags(body),pos=q?normTxt(body).indexOf(normTxt(q.replace(/"/g,""))):0,chunkStart=pos>0?Math.floor(pos/950)+1:1,snip=pos>120?body.slice(Math.max(0,pos-120),pos+580):body.slice(0,700);return {id:a.id,autor:a.autor,obra:a.titulo,fuente:a.medio||"Hemeroteca RSS",capitulo:"Sección general",pagina:"Pág. "+Math.min(tp,Math.ceil(chunkStart/2))+" de "+tp,texto:snip,sha256:a.sha256,obra_id:a.id,cap_inicio:chunkStart,tiene_cap:false,obra_inicio:1};}));}
@@ -213,7 +213,7 @@
             const arch=String(r.archivo_origen||"");
             if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
               if(skip++<off)continue;
-              const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),oid=Number(r.obra_id_real||r.id||1);
+              const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
               const h=r.sha256_fragmento||await sha256(txt);
               const idxF=Number(r.indice_fragmento||r.id||1),fIni=Number(r.frag_ini_obra||1),fFin=Number(r.frag_fin_obra||idxF);
               const totPags=Math.max(1,Math.round((fFin-fIni+1)/3)),pagAct=Math.min(totPags,Math.max(1,Math.round((idxF-fIni+1)/3)));
