@@ -75,7 +75,7 @@ code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-al
 <script src="{{ '/assets/js/sql-wasm.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/httpvfs.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/adb_client.js' | relative_url }}"></script>
-<script src="{{ '/assets/js/imprenta_bridge.js?v=10' | relative_url }}"></script>
+<script src="{{ '/assets/js/imprenta_bridge.js?v=12' | relative_url }}"></script>
 <script>
 let oidAct=0,fragAct=0,load=false,fin=false,volverA="t1",offRag=0,qRag="",numCita=0,loadRag=false,finRag=false,letraCat="A",ctrlLector=null;
 setInterval(()=>{const near=(window.innerHeight+window.scrollY)>=document.documentElement.scrollHeight-850;if(!near)return;if(oidAct&&!load&&!fin)mas();else if(!oidAct&&qRag&&!loadRag&&!finRag&&document.getElementById("t1").classList.contains("on"))rag(true);},350);
