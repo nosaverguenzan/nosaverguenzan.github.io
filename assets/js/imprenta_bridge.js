@@ -171,7 +171,7 @@
 
     if(p==="/api/config"){
       const act=getCart();
-      return jr({cfg:{titulo:"LA IMPRENTA",subtitulo:"EMULADOR DE BIBLIOTECAS LIBRES",skin:{bg:"#FFFFFF",fg:"#111111",card:"#F7F7F7",fuente:"Georgia, serif"},url_apoyo:""},cartucho_activo:act,cartuchos:CARTS});
+      return jr({cfg:{titulo:"LA IMPRENTA",subtitulo:"EMULADOR DE BIBLIOTECAS LIBRES",skin:{bg:"#FFFFFF",fg:"#111111",card:"#F7F7F7",fuente:"Georgia, serif"},url_apoyo:"",cartucho_activo:act},cartucho_activo:act,cartuchos:CARTS});
     }
     if(p==="/api/cambiar_cartucho"||p==="/api/cartucho"){
       let s=u.searchParams.get("c");
