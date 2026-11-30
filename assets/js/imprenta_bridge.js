@@ -63,7 +63,7 @@
               const tit=(it.querySelector("title")?.textContent||"").trim();
               const rawCreator=(it.querySelector("creator,author > name,author")?.textContent||"").trim();
               const autorNoticia=rawCreator&&rawCreator.length<80?rawCreator:tit;
-              const desc=(it.querySelector("description,summary,content")?.textContent||"").replace(/<[^>]+>/g," ").trim().slice(0,700);
+              const rawBody=(it.getElementsByTagNameNS("*","encoded")?.textContent||it.querySelector("content,description,summary")?.textContent||"");const desc=rawBody.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,15000);
               if(tit&&!seen.has(tit)){seen.add(tit);const h=await sha256(f.nombre+"|"+tit+"|"+desc);arts.unshift({id:Date.now()+Math.floor(Math.random()*1e5),medio:f.nombre,autor:autorNoticia,titulo:tit,texto:desc||tit,sha256:h});added++;}
             }
             return added;
@@ -97,14 +97,14 @@
     if(p==="/api/purgar_rss"){const l=gf(),seen=new Set(),clean=[];let elim=0;l.forEach(x=>{const k=x.url.replace(/\/+$/,"").toLowerCase();if(!seen.has(k)){seen.add(k);clean.push(x);}else elim++;});sf(clean);return jr({ok:true,eliminadas:elim});}
     if(p==="/api/feeds/import_xml"){const xml=new DOMParser().parseFromString(ini.body||"","text/xml"),l=gf(),seen=new Set(l.map(x=>x.url.replace(/\/+$/,"").toLowerCase()));let added=0;xml.querySelectorAll("outline[xmlUrl],outline[xmlurl]").forEach(e=>{const xu=(e.getAttribute("xmlUrl")||e.getAttribute("xmlurl")||"").trim(),xn=(e.getAttribute("title")||e.getAttribute("text")||xu).trim(),k=xu.replace(/\/+$/,"").toLowerCase();if(xu&&!seen.has(k)){seen.add(k);l.push({nombre:xn,url:xu});added++;}});sf(l);return jr({ok:true,added});}
     if(p==="/api/sincronizar_rss"){const arts=ga(),seen=new Set(arts.map(a=>a.titulo)),allFeeds=gf();let nuevos=0;for(let i=0;i<allFeeds.length;i+=4){const batch=allFeeds.slice(i,i+4);const counts=await Promise.all(batch.map(f=>syncOneFeed(f,arts,seen)));nuevos+=counts.reduce((a,b)=>a+b,0);}sa(arts);localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));return jr({ok:true,nuevos});}
-    if(isRssCart()){
+    if(isRssCart()){if(p==="/api/catalogo"||p==="/api/buscar")window._adbLastRssOid=null;
       const arts=ga(),lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim().toLowerCase();
       let res=arts;
       if(lt)res=res.filter(a=>normStr(a.titulo||a.autor).startsWith(lt)||normStr(a.autor).startsWith(lt));
       if(q)res=res.filter(a=>(a.autor+" "+a.titulo+" "+a.texto+" "+(a.medio||"")).toLowerCase().includes(q));
       if(p==="/api/catalogo")return jr({obras:res.map((a,i)=>({id:a.id||(i+1),autor:(a.medio||"Prensa Libre")+" · "+a.autor,titulo:a.titulo,paginas:1,completado:false,ultimo:1}))});
       if(p==="/api/buscar")return jr(res.slice(0,60).map((a,i)=>({id:a.id||(i+1),autor:a.autor,obra:a.titulo,fuente:a.medio||"Hemeroteca RSS",capitulo:"Noticia #"+(i+1),pagina:"Pág. 1",texto:a.texto,sha256:a.sha256,obra_id:a.id||(i+1),cap_inicio:1,tiene_cap:false,obra_inicio:1})));
-      if(p==="/api/leer_obra"||p==="/api/obra"||p==="/api/leer"){const oid=Number(u.searchParams.get("oid")||u.searchParams.get("id")||0),ini=Number(u.searchParams.get("inicio")||1);if(ini>1)return jr({fragmentos:[]});const a=arts.find(x=>Number(x.id)===oid)||arts.at(Math.max(0,oid-1))||{titulo:"Sin noticias aún",autor:"RSS",texto:"Ve a V. Fuentes RSS, pulsa Sincronizar todas y vuelve a consultar.",sha256:"0".repeat(64)};return jr({titulo:a.titulo,autor:(a.medio||"RSS")+" · "+a.autor,fragmentos:[{indice:1,texto:a.texto,sha256:a.sha256}]});}
+      if(p==="/api/leer_obra"||p==="/api/obra"||p==="/api/leer"){const oid=Number(u.searchParams.get("oid")||u.searchParams.get("id")||0);if(window._adbLastRssOid===oid)return jr({fragmentos:[]});window._adbLastRssOid=oid;const a=arts.find(x=>Number(x.id)===oid)||arts.at(Math.max(0,oid-1))||{titulo:"Sin noticias aún",autor:"RSS",texto:"Ve a V. Fuentes RSS, pulsa Sincronizar todas y vuelve a consultar.",sha256:"0".repeat(64)};return jr({titulo:a.titulo,autor:(a.medio||"RSS")+" · "+a.autor,fragmentos:[{indice:1,texto:a.texto,sha256:a.sha256}]});}
       return jr([]);
     }
     if(p==="/api/catalogo"){const db=await gdb(),lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim().toLowerCase(),tbls=[];const ts=db.prepare("SELECT name FROM sqlite_master WHERE type='table'");while(ts.step())tbls.push(ts.getAsObject().name);ts.free();const tName=tbls.includes("obras")?"obras":tbls.at(0),st=db.prepare("SELECT rowid as id,* FROM "+tName),all=[];while(st.step())all.push(normObra(st.getAsObject()));st.free();let res=all;if(lt)res=res.filter(o=>normStr(o.autor).startsWith(lt));if(q)res=res.filter(o=>(o.autor+" "+o.titulo).toLowerCase().includes(q));res.sort((a,b)=>(a.autor+a.titulo).localeCompare(b.autor+b.titulo));return jr({obras:res.slice(0,250)});}
