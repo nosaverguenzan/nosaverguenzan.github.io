@@ -40,6 +40,16 @@
   function regLectura(oid,fragId,finObra){if(!oid||!fragId)return;const d=gp(),k=String(oid),prev=d.obras[k]||{};const comp=Boolean(prev.completado||(finObra>0&&fragId>=finObra));d.obras[k]={ultimo:Math.max(Number(prev.ultimo||0),Number(fragId)),completado:comp};d.ultima={oid:Number(oid),fragId:Number(fragId),ts:Date.now()};sp(d);}
 
   async function sha256(txt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(txt));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
+  
+  let catGlobalP=null;
+  const getCatGlobal=()=>{if(!catGlobalP)catGlobalP=_f("/assets/db/catalogo_global.json?v=18").then(r=>r.ok?r.json():[]).catch(()=>[]);return catGlobalP;};
+  const matchLetra=(txt,lt)=>{
+    if(!lt)return true;
+    const s=normStr(txt).trim();
+    if(lt==="#")return !/^[A-Z]/.test(s);
+    return s.startsWith(lt);
+  };
+
   const normStr=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
   const normTxt=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   function matchBool(haystack,rawQ){
@@ -91,7 +101,14 @@
     const sel=document.getElementById("sel-cart");if(sel){const o=document.createElement("option");o.value=cname;o.textContent=cname;o.selected=true;sel.appendChild(o);}
   },true);
 
-  window.addEventListener("DOMContentLoaded",()=>{if(typeof initCfg==="function")initCfg();
+  window.addEventListener("DOMContentLoaded",()=>{
+    const zBtn=Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Z");
+    if(zBtn&&zBtn.parentElement&&!Array.from(zBtn.parentElement.querySelectorAll("button")).some(b=>b.textContent.trim()==="#")){
+      const hb=zBtn.cloneNode(true);hb.textContent="#";hb.title="Números y símbolos";
+      hb.onclick=()=>{if(typeof filCat==="function")filCat("#");else if(typeof setLetra==="function")setLetra("#");};
+      zBtn.parentElement.appendChild(hb);
+    }
+if(typeof initCfg==="function")initCfg();
     window.expObra=function(fmt){
       const tit=(document.getElementById("ltit")?.textContent||"obra").trim();
       const frags=Array.from(document.querySelectorAll("#ltxt .frag")).map(el=>{const c=el.cloneNode(true);const m=c.querySelector(".meta");if(m)m.remove();return c.innerText.trim();}).filter(Boolean).join("\n\n");
@@ -200,7 +217,7 @@
       const arts=ga();arts.forEach((a,i)=>{a.id=i+1;});
       const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       let res=arts.filter(a=>!isObraLeida(a.id));
-      if(lt)res=res.filter(a=>normStr(a.autor||a.titulo).startsWith(lt));
+      if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
       if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+a.texto+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
       if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>({id:a.id,autor:a.autor,titulo:a.titulo,paginas:calcPags(a.texto),completado:false,ultimo:1}))});}
@@ -221,20 +238,14 @@
       return jr([]);
     }
     if(p==="/api/catalogo"){
-      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim();
-      let res=[];
-      for(let b=1;b<=maxBloque;b++){
-        const db=await getBloqueDb(b);if(!db)break;
-        const st=db.prepare("SELECT o.rowid as id,o.archivo,o.autor,o.titulo,MIN(d.id) as frag_inicio,MAX(d.id) as frag_fin FROM obras o JOIN corpus_doctrinal d ON d.obra_id_real=o.id GROUP BY o.id"),all=[];
-        while(st.step())all.push(normObra(st.getAsObject()));st.free();
-        let filt=all;if(lt)filt=filt.filter(o=>normStr(o.autor).startsWith(lt));if(q)filt=filt.filter(o=>matchBool(o.autor+" "+o.titulo,q));
-        if(filt.length){res=filt;break;}
-        if(customDbs.hasOwnProperty(getCart()))break;
-      }
-      res.sort((a,b)=>(a.autor+a.titulo).localeCompare(b.autor+b.titulo));
-      return jr({obras:res.slice(0,250)});
+      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim(),prog=gp().obras||{};
+      const all=await getCatGlobal();
+      let res=all.map(o=>{const st=prog[String(o.id)]||{};return {id:o.id,autor:o.autor,titulo:o.titulo,paginas:o.paginas,completado:Boolean(st.completado),ultimo:Number(st.ultimo||o.inicio)};});
+      if(lt)res=res.filter(o=>matchLetra(o.autor,lt));
+      if(q)res=res.filter(o=>matchBool(o.autor+" "+o.titulo,q));
+      return jr({obras:res.slice(0,300)});
     }
-    if(p==="/api/capitulos"){const db=await getBloqueDb(1),oid=Number(u.searchParams.get("obra_id")||0);try{const st=db.prepare("SELECT c.rowid as id,c.obra_id,c.titulo_cap,COALESCE((SELECT MIN(d.id) FROM corpus_doctrinal d WHERE d.obra_id_real=c.obra_id AND d.indice_fragmento>=c.frag_inicio),c.frag_inicio) as frag_inicio FROM capitulos c WHERE c.obra_id=? ORDER BY c.frag_inicio");st.bind([oid]);const caps=[];while(st.step())caps.push(st.getAsObject());st.free();return jr(caps);}catch(e){return jr([]);}}
+    if(p==="/api/capitulos"){const oid=Number(u.searchParams.get("obra_id")||0),cg=await getCatGlobal(),ob=cg.find(x=>Number(x.id)===oid),db=await getBloqueDb(ob?ob.bloque:1);try{const st=db.prepare("SELECT c.rowid as id,c.obra_id,c.titulo_cap,COALESCE((SELECT MIN(d.id) FROM corpus_doctrinal d WHERE d.obra_id_real=c.obra_id AND d.indice_fragmento>=c.frag_inicio),c.frag_inicio) as frag_inicio FROM capitulos c WHERE c.obra_id=? ORDER BY c.frag_inicio");st.bind([oid]);const caps=[];while(st.step())caps.push(st.getAsObject());st.free();return jr(caps);}catch(e){return jr([]);}}
     if(p==="/api/buscar"){
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
       for(let b=1;b<=maxBloque;b++){
