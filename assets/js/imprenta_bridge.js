@@ -93,6 +93,23 @@
   },true);
 
   window.addEventListener("DOMContentLoaded",()=>{
+    const selCart=document.getElementById("sel-cart");
+    if(selCart){
+      selCart.innerHTML="";
+      CARTS.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;if(c===getCart())o.selected=true;selCart.appendChild(o);});
+      selCart.addEventListener("change",()=>setCart(selCart.value));
+    }
+    const btnPurga=document.querySelector("button[onclick*='purgar']")||document.getElementById("btn-purgar");
+    const host=btnPurga?btnPurga.parentElement:(document.getElementById("f-list")||document.body);
+    if(host&&!document.getElementById("adb-rss-arch-bar")){
+      const bar=document.createElement("div");bar.id="adb-rss-arch-bar";
+      bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:10px;border:1px solid #000;background:#f8f8f8;font-size:.82rem";
+      bar.innerHTML='<strong>Hemeroteca local:</strong><select id="adb-rss-dias" style="padding:4px 6px;border:1px solid #000;background:#fff"><option value="7">Más viejas de 7 días</option><option value="15">Más viejas de 15 días</option><option value="30" selected>Más viejas de 30 días</option><option value="90">Más viejas de 90 días</option><option value="0">Todas las noticias</option></select><button type="button" class="btno" id="adb-rss-clean-old">Purgar antiguas</button><button type="button" class="btno" id="adb-rss-dl-all">↓ Descargar todas (.MD)</button><span id="adb-rss-arch-msg" style="font-weight:bold"></span>';
+      host.parentNode.insertBefore(bar,host.nextSibling);
+      document.getElementById("adb-rss-clean-old").onclick=()=>{const dias=Number(document.getElementById("adb-rss-dias").value),arts=ga();if(dias===0){sa([]);document.getElementById("adb-rss-arch-msg").textContent="Hemeroteca vaciada ("+arts.length+" eliminadas).";return;}const lim=Date.now()-(dias*86400000),keep=arts.filter(a=>(a.ts||Date.now())>=lim);sa(keep);document.getElementById("adb-rss-arch-msg").textContent=(arts.length-keep.length)+" eliminadas (quedan "+keep.length+").";};
+      document.getElementById("adb-rss-dl-all").onclick=()=>{const arts=ga();if(!arts.length){document.getElementById("adb-rss-arch-msg").textContent="No hay noticias descargadas aún.";return;}const md="# Hemeroteca Libre — Ustedes NOS AVERGÜENZAN\nExportado: "+new Date().toLocaleString("es-ES")+" ("+arts.length+" noticias)\n\n"+arts.map((a,i)=>"## "+(i+1)+". "+a.titulo+"\n- **Medio:** "+(a.medio||"RSS")+" · **Autor:** "+a.autor+"\n- **SHA-256:** `"+a.sha256+"`\n\n"+(a.fullTxt||a.texto)).join("\n\n---\n\n");const b=new Blob([md],{type:"text/markdown;charset=utf-8"});const el=document.createElement("a");el.href=URL.createObjectURL(b);el.download="hemeroteca_rss_"+new Date().toISOString().slice(0,10)+".md";el.click();document.getElementById("adb-rss-arch-msg").textContent="Descargadas "+arts.length+" noticias.";};
+    }
+
     window.expObra=function(fmt){
       const tit=(document.getElementById("ltit")?.textContent||"obra").trim();
       const frags=Array.from(document.querySelectorAll("#ltxt .frag")).map(el=>{const c=el.cloneNode(true);const m=c.querySelector(".fmeta,small,div:first-child");if(m&&m.textContent.trim().startsWith("#"))m.remove();return c.innerText.trim();}).filter(Boolean).join("\n\n");
