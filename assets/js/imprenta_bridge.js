@@ -100,12 +100,13 @@
     if(isRssCart()){if(p==="/api/catalogo"||p==="/api/buscar")window._adbLastRssOid=null;
       const arts=ga(),lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim().toLowerCase();
       let res=arts;
-      if(lt)res=res.filter(a=>normStr(a.titulo||a.autor).startsWith(lt)||normStr(a.autor).startsWith(lt));
+      if(lt)res=res.filter(a=>normStr(a.autor||a.titulo).startsWith(lt));
       if(q)res=res.filter(a=>(a.autor+" "+a.titulo+" "+a.texto+" "+(a.medio||"")).toLowerCase().includes(q));
-      if(p==="/api/catalogo")return jr({obras:res.map((a,i)=>({id:a.id||(i+1),autor:(a.medio||"Prensa Libre")+" · "+a.autor,titulo:a.titulo,paginas:1,completado:false,ultimo:1}))});
-      if(p==="/api/buscar")return jr(res.slice(0,60).map((a,i)=>({id:a.id||(i+1),autor:a.autor,obra:a.titulo,fuente:a.medio||"Hemeroteca RSS",capitulo:"Noticia #"+(i+1),pagina:"Pág. 1",texto:a.texto,sha256:a.sha256,obra_id:a.id||(i+1),cap_inicio:1,tiene_cap:false,obra_inicio:1})));
+      const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
+      if(p==="/api/catalogo")return jr({obras:res.map((a,i)=>({id:a.id||(i+1),autor:a.autor,titulo:a.titulo,paginas:calcPags(a.texto),completado:false,ultimo:1}))});
+      if(p==="/api/buscar")return jr(res.slice(0,60).map((a,i)=>{const tp=calcPags(a.texto);return {id:a.id||(i+1),autor:a.autor,obra:a.titulo,fuente:a.medio||"Hemeroteca RSS",capitulo:"Sección general",pagina:"Pág. 1 de "+tp,texto:a.texto.slice(0,700),sha256:a.sha256,obra_id:a.id||(i+1),cap_inicio:1,tiene_cap:false,obra_inicio:1};}));
       if(p==="/api/leer_obra"||p==="/api/obra"||p==="/api/leer"){const oid=Number(u.searchParams.get("oid")||u.searchParams.get("id")||0);if(window._adbLastRssOid===oid)return jr({fragmentos:[]});window._adbLastRssOid=oid;const a=arts.find(x=>Number(x.id)===oid)||arts.at(Math.max(0,oid-1))||{titulo:"Sin noticias aún",autor:"RSS",texto:"Ve a V. Fuentes RSS, pulsa Sincronizar todas y vuelve a consultar.",sha256:"0".repeat(64)};
-      let parrafos=[a.texto];
+      let fullTxt=a.texto||"";
       if(a.link&&a.link.startsWith("http")){
         for(const pu of ["https://allorigins.win"+"/raw?url="+encodeURIComponent(a.link),"https://corsproxy.io"+"/?url="+encodeURIComponent(a.link)]){
           try{
@@ -113,14 +114,16 @@
             if(r.ok){
               const html=await r.text(),doc=new DOMParser().parseFromString(html,"text/html");
               const root=doc.querySelector("article,main,.entry-content,.post-content,.article-body")||doc.body;
-              const ps=Array.from(root.querySelectorAll("p")).map(x=>x.textContent.replace(/\s+/g," ").trim()).filter(x=>x.length>45 && !/cookies|suscr[ií]bete|pol[ií]tica de privacidad/i.test(x));
-              if(ps.length>=2){parrafos=ps.slice(0,45);break;}
+              const ps=Array.from(root.querySelectorAll("p")).map(x=>x.textContent.replace(/\s+/g," ").trim()).filter(x=>x.length>40 && !/cookies|suscr[ií]bete|pol[ií]tica de privacidad/i.test(x));
+              if(ps.length>=2){fullTxt=ps.join("\n\n");break;}
             }
           }catch(e){}
         }
       }
-      const frags=await Promise.all(parrafos.map(async(pt,idx)=>({indice:idx+1,texto:pt,sha256:await sha256(a.titulo+"|"+idx+"|"+pt)})));
-      return jr({titulo:a.titulo,autor:(a.medio||"RSS")+" · "+a.autor,fragmentos:frags});}
+      const chunks=[];for(let pos=0;pos<fullTxt.length;pos+=900)chunks.push(fullTxt.slice(pos,pos+900));
+      if(!chunks.length)chunks.push(fullTxt);
+      const frags=await Promise.all(chunks.map(async(pt,idx)=>({indice:idx+1,texto:pt,sha256:await sha256(a.titulo+"|"+idx+"|"+pt)})));
+      return jr({titulo:a.titulo,autor:a.autor,fragmentos:frags});}
       return jr([]);
     }
     if(p==="/api/catalogo"){const db=await gdb(),lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim().toLowerCase(),tbls=[];const ts=db.prepare("SELECT name FROM sqlite_master WHERE type='table'");while(ts.step())tbls.push(ts.getAsObject().name);ts.free();const tName=tbls.includes("obras")?"obras":tbls.at(0),st=db.prepare("SELECT rowid as id,* FROM "+tName),all=[];while(st.step())all.push(normObra(st.getAsObject()));st.free();let res=all;if(lt)res=res.filter(o=>normStr(o.autor).startsWith(lt));if(q)res=res.filter(o=>(o.autor+" "+o.titulo).toLowerCase().includes(q));res.sort((a,b)=>(a.autor+a.titulo).localeCompare(b.autor+b.titulo));return jr({obras:res.slice(0,250)});}
