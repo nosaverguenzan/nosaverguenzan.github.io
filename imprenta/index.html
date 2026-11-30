@@ -2,14 +2,13 @@
 layout: pagina
 antetitulo: ARCHIVO DOCTRINAL Y HEMEROTECA
 title: La Imprenta
-entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre. Consulta el archivo en línea o descarga la app Android (.apk).
+entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<p style="margin-bottom:1.4rem"><a class="boton" href="https://github.com" target="_blank">Descargar App Android (.apk)</a> <a class="boton secundario" href="https://huggingface.co" target="_blank">Dataset CC0 (3,84 GB)</a></p>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
-#adb-app .adb-top{background:#000;color:#fff;padding:16px;margin-bottom:14px}
+#adb-app .adb-top{background:#000;color:#fff;padding:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 header h1{margin:0;font-size:1.45rem;letter-spacing:.06em;font-weight:normal}
 header p{margin:4px 0 0;font-family:sans-serif;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#CCC}
 #apoyo{display:none;color:var(--bg);border:1px solid #666;padding:5px 9px;font-family:sans-serif;font-size:.74rem;text-decoration:none}
@@ -41,7 +40,24 @@ code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-al
 .btn, .btno, label.btno, a.btno, select, input { max-width: 100%; white-space: normal; line-height: 1.3; text-align: center; }
 
 
-#adb-app .adb-top h1{color:#fff;margin:0 0 4px;font-size:1.45rem}#adb-app .adb-top p{color:#ccc;margin:0;font-size:.8rem}</style>
+#adb-app .adb-top h1{color:#fff;margin:0 0 4px;font-size:1.4rem;letter-spacing:.04em}
+#adb-app .adb-top p{color:#ccc;margin:0;font-size:.78rem;letter-spacing:.06em}
+</style>
+
+<div id="modal-dl" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:#fff;border:2px solid #000;max-width:480px;width:100%;padding:20px;font-family:monospace">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <strong style="font-size:1.05rem">Descargas para uso Offline</strong>
+      <button class="btno" onclick="document.getElementById('modal-dl').style.display='none'">✕ Cerrar</button>
+    </div>
+    <p style="font-size:.82rem;line-height:1.45;margin-bottom:14px">Lleva la biblioteca completa en tu bolsillo sin depender de conexión ni servidores:</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <a class="boton" style="text-align:center" href="https://github.com" target="_blank" rel="noopener">1. App Nativa Android (.apk)</a>
+      <a class="boton secundario" style="text-align:center" href="https://huggingface.co" target="_blank" rel="noopener">2. Cartuchos CC0 SHA-256 (3,84 GB)</a>
+    </div>
+  </div>
+</div>
+
 <div id="adb-app"><header id="hdr"><div><h1 id="htit">THE ANARCHIST DATABASE</h1><p id="hsub">Emulador de Bibliotecas Offline</p></div><a id="apoyo" target="_blank" rel="noopener">☕ Apoyar</a></header>
 <div class="wrap">
 <div class="tabs">
@@ -73,23 +89,102 @@ code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-al
 <script src="{{ '/assets/js/adb_client.js' | relative_url }}"></script>
 <script>
 (function(){
-  const FK="adb_web_feeds_v2", DF=[];
+  const FK="adb_web_feeds_v3", DF=[{"nombre": "https://theanarchistlibrary.org", "url": "https://theanarchistlibrary.org"}, {"nombre": "https://theanarchistlibrary.org", "url": "https://theanarchistlibrary.org"}, {"nombre": "https://theanarchistlibrary.org", "url": "https://theanarchistlibrary.org"}, {"nombre": "https://theanarchistlibrary.org", "url": "https://theanarchistlibrary.org"}, {"nombre": "https://alasbarricadas.org", "url": "https://alasbarricadas.org"}, {"nombre": "https://todoporhacer.org", "url": "https://todoporhacer.org"}, {"nombre": "https://briega.org", "url": "https://briega.org"}, {"nombre": "https://rojoynegro.info", "url": "https://rojoynegro.info"}, {"nombre": "https://portaloaca.com", "url": "https://portaloaca.com"}, {"nombre": "https://regeneracionlibertaria.org", "url": "https://regeneracionlibertaria.org"}, {"nombre": "https://elsaltodiario.com", "url": "https://elsaltodiario.com"}, {"nombre": "https://directa.cat", "url": "https://directa.cat"}, {"nombre": "https://espivblogs.net", "url": "https://espivblogs.net"}, {"nombre": "https://noblogs.org", "url": "https://noblogs.org"}, {"nombre": "https://anred.org", "url": "https://anred.org"}, {"nombre": "https://blogspot.com", "url": "https://blogspot.com"}, {"nombre": "https://crimethinc.com", "url": "https://crimethinc.com"}, {"nombre": "https://itsgoingdown.org", "url": "https://itsgoingdown.org"}, {"nombre": "https://freedompress.org.uk", "url": "https://freedompress.org.uk"}, {"nombre": "https://libcom.org", "url": "https://libcom.org"}, {"nombre": "https://sub.media", "url": "https://sub.media"}, {"nombre": "https://noblogs.org", "url": "https://noblogs.org"}, {"nombre": "https://noblogs.org", "url": "https://noblogs.org"}, {"nombre": "https://afed.org.uk", "url": "https://afed.org.uk"}, {"nombre": "https://blackrosefed.org", "url": "https://blackrosefed.org"}, {"nombre": "https://indigenousaction.org", "url": "https://indigenousaction.org"}, {"nombre": "https://sproutdistro.com", "url": "https://sproutdistro.com"}];
   const gf=()=>{try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)return p;}}catch(e){}localStorage.setItem(FK,JSON.stringify(DF));return DF;};
   const sf=a=>localStorage.setItem(FK,JSON.stringify(a));
-  let dbP=null; const gdb=()=>dbP||(dbP=(async()=>{const SQL=await initSqlJs({locateFile:f=>"{{ '/assets/js/' | relative_url }}"+f});const b=await(await fetch(window.ADB_CORPUS.catalogoUrl)).arrayBuffer();return new SQL.Database(new Uint8Array(b));})());
+
+  let dbP=null;
+  const gdb=()=>dbP||(dbP=(async()=>{
+    const SQL=await initSqlJs({locateFile:f=>"{{ '/assets/js/' | relative_url }}"+f});
+    const r=await fetch(window.ADB_CORPUS.catalogoUrl);
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return new SQL.Database(new Uint8Array(await r.arrayBuffer()));
+  })());
+
+  function normObra(r){
+    return {
+      id: r.id ?? r.rowid ?? 0,
+      archivo: r.archivo ?? r.file ?? r.slug ?? "",
+      autor: r.autor ?? r.author ?? "Anónimo",
+      titulo: r.titulo ?? r.title ?? r.archivo ?? "Sin título",
+      frag_inicio: Number(r.frag_inicio ?? r.inicio ?? 0),
+      frag_fin: Number(r.frag_fin ?? r.fin ?? 0),
+      pags: Math.max(1, Math.round(((Number(r.frag_fin ?? 0) - Number(r.frag_inicio ?? 0)) + 1) / 3))
+    };
+  }
+
   const _f=window.fetch.bind(window);
   window.fetch=async function(inp,ini){
-    const us=typeof inp==="string"?inp:inp.url;if(!us.startsWith("/api/"))return _f(inp,ini);
-    const u=new URL(us,location.origin),p=u.pathname,jr=o=>new Response(JSON.stringify(o),{status:200,headers:{"Content-Type":"application/json"}});
-    if(p==="/api/config")return jr({cartucho_activo:"cerebro_demotico.sqlite (Catálogo + Cerebro CC0)",cartuchos:["cerebro_demotico.sqlite (Catálogo + Cerebro CC0)","rss_feed.sqlite (Hemeroteca RSS Local)"]});
+    const us=typeof inp==="string"?inp:inp.url;
+    if(!us.startsWith("/api/"))return _f(inp,ini);
+    const u=new URL(us,location.origin), p=u.pathname;
+    const jr=o=>new Response(JSON.stringify(o),{status:200,headers:{"Content-Type":"application/json"}});
+
+    if(p==="/api/config"){
+      const lista=["cerebro_demotico.sqlite (Catálogo + Cerebro CC0)","rss_feed.sqlite (Hemeroteca RSS Local)"];
+      const sel=document.getElementById("sel-cart");
+      if(sel && !sel.options.length) lista.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;sel.appendChild(o);});
+      return jr({act:lista[0],lista,cartucho_activo:lista[0],cartuchos:lista});
+    }
     if(p==="/api/feeds")return jr({feeds:gf(),last_sync:localStorage.getItem("adb_web_ls")||"Guardado en tu navegador"});
-    if(p==="/api/feeds/add"){const b=JSON.parse(ini.body||"{}"),fu=(b.url||"").trim(),fn=(b.nombre||fu).trim(),l=gf();if(fu&&!l.some(x=>x.url.replace(/\/+$/,"").toLowerCase()===fu.replace(/\/+$/,"").toLowerCase())){l.push({nombre:fn,url:fu});sf(l);return jr({ok:true,added:true});}return jr({ok:true,added:false});}
-    if(p==="/api/feeds/del"){const fu=(JSON.parse(ini.body||"{}").url||"").trim().replace(/\/+$/,"").toLowerCase();sf(gf().filter(x=>x.url.replace(/\/+$/,"").toLowerCase()!==fu));return jr({ok:true});}
-    if(p==="/api/feeds/import_xml"){const xml=new DOMParser().parseFromString(ini.body||"","text/xml"),l=gf(),seen=new Set(l.map(x=>x.url.replace(/\/+$/,"").toLowerCase()));let added=0;xml.querySelectorAll("outline[xmlUrl],outline[xmlurl]").forEach(e=>{const xu=(e.getAttribute("xmlUrl")||e.getAttribute("xmlurl")||"").trim(),xn=(e.getAttribute("title")||e.getAttribute("text")||xu).trim(),k=xu.replace(/\/+$/,"").toLowerCase();if(xu&&!seen.has(k)){seen.add(k);l.push({nombre:xn,url:xu});added++;}});sf(l);return jr({ok:true,added});}
-    if(p==="/api/sincronizar_rss"){let nuevos=0;await Promise.allSettled(gf().slice(0,12).map(async f=>{const r=await _f("https://allorigins.win"+encodeURIComponent(f.url));if(r.ok){const t=await r.text();if(t.includes("<item")||t.includes("<entry"))nuevos++;}}));localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));return jr({ok:true,nuevos});}
-    if(p==="/api/catalogo"){const db=await gdb(),lt=(u.searchParams.get("letra")||"").trim(),q=(u.searchParams.get("q")||"").trim();let sql="SELECT id,archivo,autor,titulo,frag_inicio,frag_fin FROM obras WHERE 1=1",pr=[];if(lt){sql+=" AND UPPER(SUBSTR(TRIM(autor),1,1))=?";pr.push(lt.toUpperCase());}if(q){sql+=" AND (autor LIKE ? OR titulo LIKE ?)";pr.push("%"+q+"%","%"+q+"%");}sql+=" ORDER BY autor,titulo LIMIT 200";const st=db.prepare(sql);st.bind(pr);const obras=[];while(st.step())obras.push(st.getAsObject());st.free();return jr({obras});}
-    if(p==="/api/capitulos"){const db=await gdb(),st=db.prepare("SELECT id,obra_id,titulo_cap,frag_inicio FROM capitulos WHERE obra_id=? ORDER BY frag_inicio");st.bind([Number(u.searchParams.get("obra_id")||0)]);const capitulos=[];while(st.step())capitulos.push(st.getAsObject());st.free();return jr({capitulos});}
-    if(p==="/api/buscar"){const db=await gdb(),q=(u.searchParams.get("q")||"").trim(),st=db.prepare("SELECT id,archivo,autor,titulo,frag_inicio,frag_fin FROM obras WHERE titulo LIKE ? OR autor LIKE ? LIMIT 50");st.bind(["%"+q+"%","%"+q+"%"]);const resultados=[];while(st.step()){const r=st.getAsObject();resultados.push({id:r.id,obra:r.titulo,autor:r.autor,texto:"Obra indexada ("+r.archivo+") · Fragmentos "+r.frag_inicio+"–"+r.frag_fin,sha256:"cc0_"+String(r.id).padStart(60,"0")});}st.free();return jr({resultados});}
+    if(p==="/api/feeds/add"){
+      const b=JSON.parse(ini.body||"{}"),fu=(b.url||"").trim(),fn=(b.nombre||fu).trim(),l=gf();
+      if(fu&&!l.some(x=>x.url.replace(/\/+$/,"").toLowerCase()===fu.replace(/\/+$/,"").toLowerCase())){l.push({nombre:fn,url:fu});sf(l);return jr({ok:true,added:true});}
+      return jr({ok:true,added:false});
+    }
+    if(p==="/api/feeds/del"){
+      const fu=(JSON.parse(ini.body||"{}").url||"").trim().replace(/\/+$/,"").toLowerCase();
+      sf(gf().filter(x=>x.url.replace(/\/+$/,"").toLowerCase()!==fu));return jr({ok:true});
+    }
+    if(p==="/api/feeds/import_xml"){
+      const xml=new DOMParser().parseFromString(ini.body||"","text/xml"),l=gf(),seen=new Set(l.map(x=>x.url.replace(/\/+$/,"").toLowerCase()));let added=0;
+      xml.querySelectorAll("outline[xmlUrl],outline[xmlurl]").forEach(e=>{
+        const xu=(e.getAttribute("xmlUrl")||e.getAttribute("xmlurl")||"").trim(),xn=(e.getAttribute("title")||e.getAttribute("text")||xu).trim(),k=xu.replace(/\/+$/,"").toLowerCase();
+        if(xu&&!seen.has(k)){seen.add(k);l.push({nombre:xn,url:xu});added++;}
+      });
+      sf(l);return jr({ok:true,added});
+    }
+    if(p==="/api/sincronizar_rss"){
+      let nuevos=0;
+      await Promise.allSettled(gf().slice(0,12).map(async f=>{
+        const r=await _f("https://allorigins.win"+encodeURIComponent(f.url));
+        if(r.ok){const t=await r.text();if(t.includes("<item")||t.includes("<entry"))nuevos++;}
+      }));
+      localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));return jr({ok:true,nuevos});
+    }
+    if(p==="/api/catalogo"){
+      const db=await gdb(), lt=(u.searchParams.get("letra")||"").trim().toUpperCase(), q=(u.searchParams.get("q")||"").trim().toLowerCase();
+      const st=db.prepare("SELECT rowid as id, * FROM obras");
+      const all=[]; while(st.step()) all.push(normObra(st.getAsObject())); st.free();
+      let res=all;
+      if(lt) res=res.filter(o=>(o.autor||"").trim().toUpperCase().startsWith(lt));
+      if(q) res=res.filter(o=>(o.autor+" "+o.titulo).toLowerCase().includes(q));
+      res.sort((a,b)=>(a.autor+a.titulo).localeCompare(b.autor+b.titulo));
+      return jr({obras:res.slice(0,250)});
+    }
+    if(p==="/api/capitulos"){
+      const db=await gdb(), oid=Number(u.searchParams.get("obra_id")||0);
+      const st=db.prepare("SELECT rowid as id, * FROM capitulos WHERE obra_id=?"); st.bind([oid]);
+      const caps=[]; while(st.step()) caps.push(st.getAsObject()); st.free();
+      return jr({capitulos:caps});
+    }
+    if(p==="/api/buscar"){
+      const db=await gdb(), q=(u.searchParams.get("q")||"").trim().toLowerCase();
+      const st=db.prepare("SELECT rowid as id, * FROM obras");
+      const out=[];
+      while(st.step()){
+        const o=normObra(st.getAsObject());
+        if(!q || (o.autor+" "+o.titulo+" "+o.archivo).toLowerCase().includes(q)){
+          out.push({
+            id:o.id, obra:o.titulo, autor:o.autor,
+            texto:"["+o.autor+"] "+o.titulo+" · Archivo: "+o.archivo+" (Fragmentos "+o.frag_inicio+"–"+o.frag_fin+")",
+            sha256:"cc0_"+String(o.id).padStart(60,"0")
+          });
+          if(out.length>=60) break;
+        }
+      }
+      st.free(); return jr({resultados:out});
+    }
     return jr({ok:true});
   };
 })();
