@@ -165,6 +165,7 @@
     }
     return added;
   }
+  document.addEventListener("click",e=>{const a=e.target&&e.target.closest("a[href*='/api/feeds/export_xml']");if(!a)return;e.preventDefault();const xml="<?xml version=\"1.0\" encoding=\"UTF-8\"?><opml version=\"1.0\"><body>"+gf().map(f=>"<outline text=\""+f.nombre.replace(/"/g,"")+"\" title=\""+f.nombre.replace(/"/g,"")+"\" type=\"rss\" xmlUrl=\""+f.url+"\"/>").join("")+"</body></opml>";const el=document.createElement("a");el.href=URL.createObjectURL(new Blob([xml],{type:"text/xml;charset=utf-8"}));el.download="feeds_libertarios.opml";el.click();},true);
   window.fetch=async function(inp,ini){
     const us=typeof inp==="string"?inp:inp.url;if(!us.startsWith("/api/"))return _f(inp,ini);
     const u=new URL(us,location.origin),p=u.pathname,jr=o=>new Response(JSON.stringify(o),{status:200,headers:{"Content-Type":"application/json"}});
