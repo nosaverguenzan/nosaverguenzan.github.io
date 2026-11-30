@@ -35,7 +35,7 @@
   window.addEventListener("DOMContentLoaded",()=>{
     window.expObra=function(fmt){
       const tit=(document.getElementById("ltit")?.textContent||"obra").trim();
-      const frags=Array.from(document.querySelectorAll("#ltxt .frag")).map(el=>el.innerText).join("\n\n---\n\n");
+      const frags=Array.from(document.querySelectorAll("#ltxt .frag")).map(el=>{const c=el.cloneNode(true);const m=c.querySelector(".fmeta,small,div:first-child");if(m&&m.textContent.trim().startsWith("#"))m.remove();return c.innerText.trim();}).filter(Boolean).join("\n\n");
       if(!frags)return;
       if(fmt==="print"){
         let ifr=document.getElementById("adb-print-ifr");
