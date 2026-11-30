@@ -1,5 +1,5 @@
 (function(){
-  const FK="adb_web_feeds_v11", AK="adb_web_rss_arts_v7", CK="adb_web_cart_v10";
+  const FK="adb_web_feeds_v11", AK="adb_web_rss_arts_v8", CK="adb_web_cart_v10";
   const REAL_RSS=[
     {nombre:"Ustedes NOS AVERGÜENZAN",url:"https://nosaverguenzan.org"+"/feed.xml"},
     {nombre:"The Anarchist Library (ES)",url:"https://theanarchistlibrary.org"+"/feed"},
@@ -29,7 +29,7 @@
   async function sha256(txt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(txt));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}
   document.addEventListener("change",async e=>{if(!e.target)return;if(e.target.id==="sel-cart"){setCart(e.target.value);return;}if(e.target.type==="file"&&e.target.files&&e.target.files.length){const file=e.target.files.item(0);let buf=await file.arrayBuffer();if(file.name.endsWith(".gz")&&"DecompressionStream" in window){buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();}const SQL=await initSqlJs({locateFile:f=>"/assets/js/"+f});const cname=file.name.replace(/\.gz$/,"")+" (Importado Local)";customDbs[cname]=new SQL.Database(new Uint8Array(buf));if(!CARTS.includes(cname))CARTS.push(cname);setCart(cname);const sel=document.getElementById("sel-cart");if(sel){const o=document.createElement("option");o.value=cname;o.textContent=cname;o.selected=true;sel.appendChild(o);}const st=document.getElementById("imp-st")||document.getElementById("cfg-msg");if(st)st.textContent="Cartucho cargado: "+cname;}},true);
   let dbP=null;
-  const gdb=async()=>{const act=getCart();if(customDbs[act])return customDbs[act];if(!dbP)dbP=(async()=>{const SQL=await initSqlJs({locateFile:f=>"/assets/js/"+f});const r=await fetch("/assets/db/cerebro_web.sqlite");if(!r.ok)throw new Error("HTTP "+r.status);return new SQL.Database(new Uint8Array(await r.arrayBuffer()));})();return dbP;};
+  const gdb=async()=>{const act=getCart();if(customDbs[act])return customDbs[act];if(!dbP)dbP=(async()=>{const SQL=await initSqlJs({locateFile:f=>"/assets/js/"+f});const r=await fetch("/assets/db/cerebro_web.sqlite?v=3");if(!r.ok)throw new Error("HTTP "+r.status);return new SQL.Database(new Uint8Array(await r.arrayBuffer()));})();return dbP;};
   function normObra(r){const ini=Number(r.frag_inicio||1),fin=Number(r.frag_fin||ini),paginas=(fin>=ini&&fin>0)?Math.max(1,Math.round((fin-ini+1)/3)):5;return {id:Number(r.id||r.rowid||0),archivo:String(r.archivo||r.file||""),autor:String(r.autor||r.author||"Anónimo").trim()||"Anónimo",titulo:String(r.titulo||r.title||r.archivo||"Sin título").trim(),frag_inicio:ini,frag_fin:fin,paginas,completado:false,ultimo:ini};}
   function normStr(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();}
   window.addEventListener("DOMContentLoaded",()=>{
@@ -60,11 +60,11 @@
             const doc=new DOMParser().parseFromString(tx,"text/xml");
             for(const [idx,it] of Array.from(doc.querySelectorAll("item,entry")).entries()){
               if(idx>=6)break;
-              const tit=(it.querySelector("title")?.textContent||"").trim();
+              const tit=(it.querySelector("title")?.textContent||"").trim();const link=(it.querySelector("link")?.textContent||it.querySelector("link")?.getAttribute("href")||"").trim();
               const rawCreator=(it.querySelector("creator,author > name,author")?.textContent||"").trim();
               const autorNoticia=rawCreator&&rawCreator.length<80?rawCreator:tit;
               const rawBody=(it.getElementsByTagNameNS("*","encoded")?.textContent||it.querySelector("content,description,summary")?.textContent||"");const desc=rawBody.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,15000);
-              if(tit&&!seen.has(tit)){seen.add(tit);const h=await sha256(f.nombre+"|"+tit+"|"+desc);arts.unshift({id:Date.now()+Math.floor(Math.random()*1e5),medio:f.nombre,autor:autorNoticia,titulo:tit,texto:desc||tit,sha256:h});added++;}
+              if(tit&&!seen.has(tit)){seen.add(tit);const h=await sha256(f.nombre+"|"+tit+"|"+desc);arts.unshift({id:Date.now()+Math.floor(Math.random()*1e5),medio:f.nombre,autor:autorNoticia,titulo:tit,link,texto:desc||tit,sha256:h});added++;}
             }
             return added;
           }
@@ -79,7 +79,7 @@
           const tit=(it.title||"").trim();
           const autorNoticia=(it.author&&it.author.trim())?it.author.trim():tit;
           const desc=(it.description||it.content||"").replace(/<[^>]+>/g," ").trim().slice(0,700);
-          if(tit&&!seen.has(tit)){seen.add(tit);const h=await sha256(f.nombre+"|"+tit+"|"+desc);arts.unshift({id:Date.now()+Math.floor(Math.random()*1e5),medio:f.nombre,autor:autorNoticia,titulo:tit,texto:desc||tit,sha256:h});added++;}
+          if(tit&&!seen.has(tit)){seen.add(tit);const h=await sha256(f.nombre+"|"+tit+"|"+desc);arts.unshift({id:Date.now()+Math.floor(Math.random()*1e5),medio:f.nombre,autor:autorNoticia,titulo:tit,link:(it.link||"").trim(),texto:desc||tit,sha256:h});added++;}
         }
       }
     }catch(e){}
@@ -104,7 +104,23 @@
       if(q)res=res.filter(a=>(a.autor+" "+a.titulo+" "+a.texto+" "+(a.medio||"")).toLowerCase().includes(q));
       if(p==="/api/catalogo")return jr({obras:res.map((a,i)=>({id:a.id||(i+1),autor:(a.medio||"Prensa Libre")+" · "+a.autor,titulo:a.titulo,paginas:1,completado:false,ultimo:1}))});
       if(p==="/api/buscar")return jr(res.slice(0,60).map((a,i)=>({id:a.id||(i+1),autor:a.autor,obra:a.titulo,fuente:a.medio||"Hemeroteca RSS",capitulo:"Noticia #"+(i+1),pagina:"Pág. 1",texto:a.texto,sha256:a.sha256,obra_id:a.id||(i+1),cap_inicio:1,tiene_cap:false,obra_inicio:1})));
-      if(p==="/api/leer_obra"||p==="/api/obra"||p==="/api/leer"){const oid=Number(u.searchParams.get("oid")||u.searchParams.get("id")||0);if(window._adbLastRssOid===oid)return jr({fragmentos:[]});window._adbLastRssOid=oid;const a=arts.find(x=>Number(x.id)===oid)||arts.at(Math.max(0,oid-1))||{titulo:"Sin noticias aún",autor:"RSS",texto:"Ve a V. Fuentes RSS, pulsa Sincronizar todas y vuelve a consultar.",sha256:"0".repeat(64)};return jr({titulo:a.titulo,autor:(a.medio||"RSS")+" · "+a.autor,fragmentos:[{indice:1,texto:a.texto,sha256:a.sha256}]});}
+      if(p==="/api/leer_obra"||p==="/api/obra"||p==="/api/leer"){const oid=Number(u.searchParams.get("oid")||u.searchParams.get("id")||0);if(window._adbLastRssOid===oid)return jr({fragmentos:[]});window._adbLastRssOid=oid;const a=arts.find(x=>Number(x.id)===oid)||arts.at(Math.max(0,oid-1))||{titulo:"Sin noticias aún",autor:"RSS",texto:"Ve a V. Fuentes RSS, pulsa Sincronizar todas y vuelve a consultar.",sha256:"0".repeat(64)};
+      let parrafos=[a.texto];
+      if(a.link&&a.link.startsWith("http")){
+        for(const pu of ["https://allorigins.win"+"/raw?url="+encodeURIComponent(a.link),"https://corsproxy.io"+"/?url="+encodeURIComponent(a.link)]){
+          try{
+            const c=new AbortController(),t=setTimeout(()=>c.abort(),7500),r=await _f(pu,{signal:c.signal});clearTimeout(t);
+            if(r.ok){
+              const html=await r.text(),doc=new DOMParser().parseFromString(html,"text/html");
+              const root=doc.querySelector("article,main,.entry-content,.post-content,.article-body")||doc.body;
+              const ps=Array.from(root.querySelectorAll("p")).map(x=>x.textContent.replace(/\s+/g," ").trim()).filter(x=>x.length>45 && !/cookies|suscr[ií]bete|pol[ií]tica de privacidad/i.test(x));
+              if(ps.length>=2){parrafos=ps.slice(0,45);break;}
+            }
+          }catch(e){}
+        }
+      }
+      const frags=await Promise.all(parrafos.map(async(pt,idx)=>({indice:idx+1,texto:pt,sha256:await sha256(a.titulo+"|"+idx+"|"+pt)})));
+      return jr({titulo:a.titulo,autor:(a.medio||"RSS")+" · "+a.autor,fragmentos:frags});}
       return jr([]);
     }
     if(p==="/api/catalogo"){const db=await gdb(),lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim().toLowerCase(),tbls=[];const ts=db.prepare("SELECT name FROM sqlite_master WHERE type='table'");while(ts.step())tbls.push(ts.getAsObject().name);ts.free();const tName=tbls.includes("obras")?"obras":tbls.at(0),st=db.prepare("SELECT rowid as id,* FROM "+tName),all=[];while(st.step())all.push(normObra(st.getAsObject()));st.free();let res=all;if(lt)res=res.filter(o=>normStr(o.autor).startsWith(lt));if(q)res=res.filter(o=>(o.autor+" "+o.titulo).toLowerCase().includes(q));res.sort((a,b)=>(a.autor+a.titulo).localeCompare(b.autor+b.titulo));return jr({obras:res.slice(0,250)});}
