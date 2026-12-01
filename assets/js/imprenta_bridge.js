@@ -78,13 +78,17 @@
     if(bNum>maxBloque)return null;
     if(blockCache.has(bNum)){const d=blockCache.get(bNum);blockCache.delete(bNum);blockCache.set(bNum,d);return d;}
     const pad=String(bNum).padStart(3,"0");
-    const url=bNum===1?"/assets/db/bloque_001.sqlite?v=12":("https://huggingface.co"+"/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_"+pad+".sqlite?download=true");
+    const url=bNum===1?"/assets/db/bloque_001.sqlite?v=22":("https://huggingface.co"+"/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_"+pad+".sqlite.gz?download=true");
     try{
       const r=await _f(url);
       if(!r.ok){if(r.status===404)maxBloque=Math.min(maxBloque,bNum-1);return null;}
+      let buf=await r.arrayBuffer();
+      if(bNum>1&&"DecompressionStream" in window){
+        buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      }
       const SQL=await getSqlMod();
-      const db=new SQL.Database(new Uint8Array(await r.arrayBuffer()));
-      if(blockCache.size>=2){const oldest=blockCache.keys().next().value;blockCache.get(oldest)?.close();blockCache.delete(oldest);}
+      const db=new SQL.Database(new Uint8Array(buf));
+      if(blockCache.size>=3){const oldest=blockCache.keys().next().value;blockCache.get(oldest)?.close();blockCache.delete(oldest);}
       blockCache.set(bNum,db);return db;
     }catch(e){return null;}
   };
@@ -248,7 +252,13 @@ if(typeof initCfg==="function")initCfg();
     if(p==="/api/capitulos"){const oid=Number(u.searchParams.get("obra_id")||0),cg=await getCatGlobal(),ob=cg.find(x=>Number(x.id)===oid),db=await getBloqueDb(ob?ob.bloque:1);try{const st=db.prepare("SELECT c.rowid as id,c.obra_id,c.titulo_cap,COALESCE((SELECT MIN(d.id) FROM corpus_doctrinal d WHERE d.obra_id_real=c.obra_id AND d.indice_fragmento>=c.frag_inicio),c.frag_inicio) as frag_inicio FROM capitulos c WHERE c.obra_id=? ORDER BY c.frag_inicio");st.bind([oid]);const caps=[];while(st.step())caps.push(st.getAsObject());st.free();return jr(caps);}catch(e){return jr([]);}}
     if(p==="/api/buscar"){
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
-      for(let b=1;b<=maxBloque;b++){
+      const cgAll=await getCatGlobal();
+      const maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130;
+      const limB=Math.min(maxBloque,maxEst);
+      const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
+      for(let i=rem.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rem[i],rem[j]]=[rem[j],rem[i]];}
+      const ordenBloques=[1,...rem.slice(0,5)];
+      for(const b of ordenBloques){
         const db=await getBloqueDb(b);if(!db)break;
         const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal ORDER BY RANDOM()");let skip=0;
         while(st.step()){
@@ -266,7 +276,7 @@ if(typeof initCfg==="function")initCfg();
             if(out.length>=40)break;
           }
         }
-        st.free();if(out.length||customDbs.hasOwnProperty(getCart()))break;
+        st.free();if(out.length>=40||customDbs.hasOwnProperty(getCart()))break;
       }
       return jr(out);
     }
