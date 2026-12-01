@@ -136,7 +136,7 @@
     const cargarMasBus=async()=>{
       if(busCargando||!Array.isArray(window._adbBloquesQueue)||!window._adbBloquesQueue.length)return;
       const box=document.getElementById("res");
-      if(!box||box.offsetParent===null)return;
+      if(!box||box.offsetParent===null||!box.querySelector('.cita'))return;
       busCargando=true;
       const prevBtn=document.getElementById("adb-more-bus");
       if(prevBtn)prevBtn.textContent="Buscando siguientes 20 en "+window._adbBloquesQueue.length+" tomos restantes...";
@@ -334,10 +334,10 @@
         window._adbBloquesQueue=todos;window._adbSeenObras=new Set();window._adbColaBusqueda=[];window._adbUltimaQ=q;
       }
       const extraPool=[];let bloquesLeidos=0;
-      while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<4){
+      while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<1){
         const b=window._adbBloquesQueue.shift();bloquesLeidos++;
         const db=await getBloqueDb(b);if(!db)continue;
-        const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal ORDER BY RANDOM()");let enEste=0;
+        const rndOff=Math.floor(Math.random()*9000);const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal LIMIT 6000 OFFSET "+rndOff);let enEste=0;
         while(st.step()){
           const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
           const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
