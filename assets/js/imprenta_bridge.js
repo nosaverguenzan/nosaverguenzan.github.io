@@ -231,35 +231,6 @@
     wPending.set(id,data=>{clearTimeout(tm);res(data);});
     wk.postMessage({id,bNum,q});
   });
-
-  window._adbRenderPieBus=()=>{
-    const box=document.getElementById("res");if(!box)return;
-    let pie=document.getElementById("adb-more-bus");
-    const quedan=Array.isArray(window._adbBloquesQueue)?window._adbBloquesQueue.length:0;
-    if(!quedan){if(pie)pie.remove();return;}
-    if(!pie){
-      pie=document.createElement("button");pie.id="adb-more-bus";pie.type="button";pie.className="btno";
-      pie.style.cssText="display:block;width:100%;margin:14px 0;padding:10px;font-weight:bold";
-      pie.onclick=async()=>{
-        pie.disabled=true;pie.textContent="Consultando siguientes tomos en Hugging Face...";
-        try{
-          const r=await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+(window._adbColaBusqueda?.length||20));
-          const arr=await r.json();
-          if(Array.isArray(arr)&&arr.length){
-            const base=box.querySelectorAll(".cita").length;
-            arr.forEach((c,idx)=>{
-              const d=document.createElement("div");d.className="cita";
-              d.innerHTML='<div class="meta"><strong>'+c.autor+'</strong></div><h3>'+(base+idx+1)+'. '+c.obra+'</h3><div class="meta">'+c.fuente+' · '+c.capitulo+' · '+c.pagina+' · SHA-256: '+c.sha256+'</div><p>'+c.texto+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.cap_inicio+')">Ir al capítulo</button><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.obra_inicio+')">Leer obra entera</button></div>';
-              box.insertBefore(d,pie);
-            });
-          }
-        }finally{pie.disabled=false;window._adbRenderPieBus();}
-      };
-      box.appendChild(pie);
-    }
-    pie.textContent="↓ Cargar siguientes 20 resultados ("+quedan+" tomos más disponibles)";
-  };
-
   window.fetch=async function(inp,ini){
     const us=typeof inp==="string"?inp:inp.url;
     if(!us.startsWith("/api/"))return _f(inp,ini);
@@ -362,7 +333,7 @@
         }
         const pool=getWorkerPool(),nHilos=pool.length;
         let rondas=0;
-        while(window._adbBloquesQueue.length>0&&out.length<20&&rondas<3){
+        while(window._adbBloquesQueue.length>0&&out.length<20&&(rondas<3||out.length===0)){
           if(window._adbBusSeq!==myReqId)return jr([]);
           rondas++;
           const lote=window._adbBloquesQueue.splice(0,nHilos);
