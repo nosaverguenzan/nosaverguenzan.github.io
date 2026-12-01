@@ -132,6 +132,49 @@
   },true);
 
   window.addEventListener("DOMContentLoaded",()=>{
+    let busCargando=false;
+    const cargarMasBus=async()=>{
+      if(busCargando||!Array.isArray(window._adbBloquesQueue)||!window._adbBloquesQueue.length)return;
+      const box=document.getElementById("res");
+      if(!box||box.offsetParent===null)return;
+      busCargando=true;
+      const prevBtn=document.getElementById("adb-more-bus");
+      if(prevBtn)prevBtn.textContent="Buscando siguientes 20 en "+window._adbBloquesQueue.length+" tomos restantes...";
+      try{
+        if(typeof buscar==="function"){await buscar(true);}
+        else{
+          const r=await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+(window._adbColaBusqueda?.length||20));
+          const arr=await r.json();
+          if(Array.isArray(arr)&&arr.length){
+            const base=box.querySelectorAll(".cita").length;
+            arr.forEach((c,idx)=>{
+              const d=document.createElement("div");d.className="cita";
+              d.innerHTML='<div class="meta"><strong>'+c.autor+'</strong></div><h3>'+(base+idx+1)+'. '+c.obra+'</h3><div class="meta">'+c.fuente+' · '+c.capitulo+' · '+c.pagina+' · SHA-256: '+c.sha256+'</div><p>'+c.texto+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.cap_inicio+')">Ir al capítulo</button><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.obra_inicio+')">Leer obra entera</button></div>';
+              box.appendChild(d);
+            });
+          }
+        }
+      }finally{busCargando=false;pintarPieBus();}
+    };
+    const pintarPieBus=()=>{
+      const box=document.getElementById("res");if(!box)return;
+      let pie=document.getElementById("adb-more-bus");
+      const quedan=Array.isArray(window._adbBloquesQueue)?window._adbBloquesQueue.length:0;
+      if(!quedan){if(pie)pie.textContent="Fin de resultados: todos los tomos revisados.";return;}
+      if(!pie){
+        pie=document.createElement("button");pie.id="adb-more-bus";pie.type="button";pie.className="btno";
+        pie.style.cssText="display:block;width:100%;margin:14px 0;padding:10px;font-weight:bold";
+        pie.onclick=cargarMasBus;
+      }
+      pie.textContent="↓ Cargar siguientes 20 resultados ("+quedan+" tomos por revisar)";
+      if(box.lastElementChild!==pie)box.appendChild(pie);
+    };
+    const resBox=document.getElementById("res");
+    if(resBox)new MutationObserver(pintarPieBus).observe(resBox,{childList:true});
+    window.addEventListener("scroll",()=>{
+      if((window.innerHeight+window.scrollY)>=document.body.offsetHeight-220)cargarMasBus();
+    },{passive:true});
+
     window.expObra=function(fmt){
       const tit=(document.getElementById("ltit")?.textContent||"obra").trim();
       const frags=Array.from(document.querySelectorAll("#ltxt .frag")).map(el=>{
@@ -282,8 +325,50 @@
       if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
       if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>({id:a.id,autor:a.autor,titulo:a.titulo,paginas:calcPags(a.texto),completado:false,ultimo:1}))});}
-      if(p==="/api/buscar"){window._adbRssState=null;return jr(res.slice(off,off+40).map(a=>{const body=a.fullTxt||a.texto||"",tp=calcPags(body),pos=q?normTxt(body).indexOf(normTxt(q.replace(/"/g,""))):0,chunkStart=pos>0?Math.floor(pos/950)+1:1,snip=pos>120?body.slice(Math.max(0,pos-120),pos+580):body.slice(0,700);return {id:a.id,autor:a.autor,obra:a.titulo,fuente:a.medio||"Hemeroteca RSS",capitulo:"Sección general",pagina:"Pág. "+Math.min(tp,Math.ceil(chunkStart/2))+" de "+tp,texto:snip,sha256:a.sha256,obra_id:a.id,cap_inicio:chunkStart,tiene_cap:false,obra_inicio:1};}));}
-      if(p==="/api/leer_obra"){
+      if(p==="/api/buscar"){
+      const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
+      const cgAll=await getCatGlobal(),maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130,limB=Math.min(maxBloque,maxEst);
+      if(off===0||!Array.isArray(window._adbBloquesQueue)||window._adbUltimaQ!==q){
+        const todos=[];for(let k=1;k<=limB;k++)todos.push(k);
+        for(let i=todos.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[todos[i],todos[j]]=[todos[j],todos[i]];}
+        window._adbBloquesQueue=todos;window._adbSeenObras=new Set();window._adbColaBusqueda=[];window._adbUltimaQ=q;
+      }
+      const extraPool=[];let bloquesLeidos=0;
+      while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<4){
+        const b=window._adbBloquesQueue.shift();bloquesLeidos++;
+        const db=await getBloqueDb(b);if(!db)continue;
+        const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal ORDER BY RANDOM()");let enEste=0;
+        while(st.step()){
+          const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
+          const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
+          const arch=String(r.archivo_origen||"");
+          if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
+            const obraKey=normTxt(String(r.autor_real||"")+"|"+String(r.titulo_real||arch));
+            const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),h=r.sha256_fragmento||await sha256(txt);
+            const idxF=Number(r.indice_fragmento||r.id||1),fIni=Number(r.frag_ini_obra||1),fFin=Number(r.frag_fin_obra||idxF);
+            const totPags=Math.max(1,Math.round((fFin-fIni+1)/3)),pagAct=Math.min(totPags,Math.max(1,Math.round((idxF-fIni+1)/3)));
+            const capNom=r.cap_real?cleanMuse(r.cap_real):"Sección general",fuenteNom=arch.replace(/\.md$/i,"").replace(/_/g," ");
+            const idGlob=Number(r.id||1),idObraIni=Number(r.id_ini_obra||fIni||idGlob);
+            const t1=normTxt((q.split(/\s+/).at(0)||"").replace(/[^a-z0-9áéíóúüñ]/gi,""));
+            const pos=t1?normTxt(txt).indexOf(t1):-1;
+            const snip=(!q||pos<=140)?txt.slice(0,700):("…"+txt.slice(Math.max(0,pos-140),pos+560));
+            const item={id:idGlob,autor:aut,obra:tit,fuente:fuenteNom,capitulo:capNom,pagina:"Pág. "+pagAct+" de "+totPags,texto:snip,sha256:h,obra_id:oid,cap_inicio:idGlob,tiene_cap:true,obra_inicio:idObraIni};
+            if(window._adbSeenObras.has(obraKey)){if(extraPool.length<20)extraPool.push(item);continue;}
+            window._adbSeenObras.add(obraKey);out.push(item);
+            enEste++;if(enEste>=7||out.length>=20)break;
+          }
+        }
+        st.free();if(customDbs.hasOwnProperty(getCart()))break;
+      }
+      if(out.length<20&&extraPool.length)out.push(...extraPool.slice(0,20-out.length));
+      for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
+      for(let i=1;i<out.length;i++){if(normTxt(out[i].autor)===normTxt(out[i-1].autor)){const sw=out.findIndex((x,k)=>k>i&&normTxt(x.autor)!==normTxt(out[i-1].autor));if(sw!==-1)[out[i],out[sw]]=[out[sw],out[i]];}}
+      window._adbColaBusqueda.push(...out);
+      window._adbModoAntologia=null;
+      return jr(out);
+    }
+
+    if(p==="/api/leer_obra"){
         const oid=Number(u.searchParams.get("oid")||1),ini=Math.max(1,Number(u.searchParams.get("inicio")||1));
         let idx=Math.max(0,oid-1),esSig=false;
         if(window._adbRssState&&window._adbRssState.baseOid===oid&&ini>1){idx=window._adbRssState.curIdx+1;esSig=true;}
