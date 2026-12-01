@@ -205,6 +205,34 @@
     }
     return added;
   }
+  window._adbRenderPieBus=()=>{
+    const box=document.getElementById("res");if(!box)return;
+    let pie=document.getElementById("adb-more-bus");
+    const quedan=Array.isArray(window._adbBloquesQueue)?window._adbBloquesQueue.length:0;
+    if(!quedan){if(pie)pie.remove();return;}
+    if(!pie){
+      pie=document.createElement("button");pie.id="adb-more-bus";pie.type="button";pie.className="btno";
+      pie.style.cssText="display:block;width:100%;margin:14px 0;padding:10px;font-weight:bold";
+      pie.onclick=async()=>{
+        pie.disabled=true;pie.textContent="Consultando siguientes tomos en Hugging Face...";
+        try{
+          const r=await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+(window._adbColaBusqueda?.length||20));
+          const arr=await r.json();
+          if(Array.isArray(arr)&&arr.length){
+            const base=box.querySelectorAll(".cita").length;
+            arr.forEach((c,idx)=>{
+              const d=document.createElement("div");d.className="cita";
+              d.innerHTML='<div class="meta"><strong>'+c.autor+'</strong></div><h3>'+(base+idx+1)+'. '+c.obra+'</h3><div class="meta">'+c.fuente+' · '+c.capitulo+' · '+c.pagina+' · SHA-256: '+c.sha256+'</div><p>'+c.texto+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.cap_inicio+')">Ir al capítulo</button><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.obra_inicio+')">Leer obra entera</button></div>';
+              box.insertBefore(d,pie);
+            });
+          }
+        }finally{pie.disabled=false;window._adbRenderPieBus();}
+      };
+      box.appendChild(pie);
+    }
+    pie.textContent="↓ Cargar siguientes 20 resultados ("+quedan+" tomos más disponibles)";
+  };
+
   window.fetch=async function(inp,ini){
     const us=typeof inp==="string"?inp:inp.url;
     if(!us.startsWith("/api/"))return _f(inp,ini);
@@ -250,18 +278,32 @@
       if(off===0||!Array.isArray(window._adbBloquesQueue)||window._adbUltimaQ!==q){
         const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
         for(let i=rem.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rem[i],rem[j]]=[rem[j],rem[i]];}
-        window._adbBloquesQueue=[1,...rem];window._adbSeenObras=new Set();window._adbColaBusqueda=[];window._adbUltimaQ=q;
+        window._adbBloquesQueue=[1,...rem];
+        window._adbSeenObras=new Set();
+        window._adbColaBusqueda=[];
+        window._adbUltimaQ=q;
       }
       const extraPool=[];let bloquesLeidos=0;
+      const simpleTerm=(q&&!/\b(AND|OR|NOT)\b/i.test(q)&&!q.includes('"')&&!q.includes("-"))?q.trim():"";
       while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<3){
         const b=window._adbBloquesQueue.shift();bloquesLeidos++;
         const db=await getBloqueDb(b);if(!db)continue;
-        const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");let enEste=0;
+        let st;
+        if(simpleTerm){
+          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal WHERE contenido LIKE ? OR titulo_real LIKE ? OR autor_real LIKE ?");
+          const pat="%"+simpleTerm+"%";st.bind([pat,pat,pat]);
+        }else if(!q){
+          const rndOff=Math.floor(Math.random()*12000);
+          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal LIMIT 300 OFFSET "+rndOff);
+        }else{
+          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
+        }
+        let enEste=0;
         while(st.step()){
           const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
           const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
           const arch=String(r.archivo_origen||"");
-          if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
+          if(simpleTerm||!q||matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
             const obraKey=normTxt(String(r.autor_real||"")+"|"+String(r.titulo_real||arch));
             const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),h=r.sha256_fragmento||"0".repeat(64);
             const idxF=Number(r.indice_fragmento||r.id||1),fIni=Number(r.frag_ini_obra||1),fFin=Number(r.frag_fin_obra||idxF);
@@ -284,7 +326,7 @@
       for(let i=1;i<out.length;i++){if(normTxt(out[i].autor)===normTxt(out[i-1].autor)){const sw=out.findIndex((x,k)=>k>i&&normTxt(x.autor)!==normTxt(out[i-1].autor));if(sw!==-1)[out[i],out[sw]]=[out[sw],out[i]];}}
       window._adbColaBusqueda.push(...out);
       window._adbModoAntologia=null;
-      setTimeout(()=>{if(window._adbPintarPieBus)window._adbPintarPieBus();},80);
+      setTimeout(()=>{if(window._adbRenderPieBus)window._adbRenderPieBus();},60);
       return jr(out);
     }
 
