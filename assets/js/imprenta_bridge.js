@@ -261,30 +261,32 @@ if(typeof initCfg==="function")initCfg();
       const ordenBloques=q?todos:todos.slice(0,8);
       const cuotaBloque=q?8:7;
       let skip=0;
+      const seenObraGlobal=new Set(),extraPool=[];
       for(const b of ordenBloques){
         const db=await getBloqueDb(b);if(!db)continue;
         const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal ORDER BY RANDOM()");let enEste=0;
-        const seenEnBloque=new Set();
         while(st.step()){
           const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
           const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
           const arch=String(r.archivo_origen||"");
           if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
             const obraKey=normTxt(String(r.autor_real||"")+"|"+String(r.titulo_real||arch));
-            if(seenEnBloque.has(obraKey))continue;
-            if(skip++<off)continue;
-            seenEnBloque.add(obraKey);
             const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),h=r.sha256_fragmento||await sha256(txt);
             const idxF=Number(r.indice_fragmento||r.id||1),fIni=Number(r.frag_ini_obra||1),fFin=Number(r.frag_fin_obra||idxF);
             const totPags=Math.max(1,Math.round((fFin-fIni+1)/3)),pagAct=Math.min(totPags,Math.max(1,Math.round((idxF-fIni+1)/3)));
             const capNom=r.cap_real?cleanMuse(r.cap_real):"Sección general",fuenteNom=arch.replace(/\.md$/i,"").replace(/_/g," ");
             const idGlob=Number(r.id||1),idObraIni=Number(r.id_ini_obra||fIni||idGlob);
-            out.push({id:idGlob,autor:aut,obra:tit,fuente:fuenteNom,capitulo:capNom,pagina:"Pág. "+pagAct+" de "+totPags,texto:(()=>{if(!q)return txt.slice(0,700);const t1=normTxt(q.split(/\s+/)[0].replace(/[^a-z0-9áéíóúüñ]/gi,""));const p=t1?normTxt(txt).indexOf(t1):-1;if(p<=140)return txt.slice(0,700);return "…"+txt.slice(Math.max(0,p-140),p+560);})(),sha256:h,obra_id:oid,cap_inicio:idGlob,tiene_cap:true,obra_inicio:idObraIni});
+            const item={id:idGlob,autor:aut,obra:tit,fuente:fuenteNom,capitulo:capNom,pagina:"Pág. "+pagAct+" de "+totPags,texto:(()=>{if(!q)return txt.slice(0,700);const t1=normTxt(q.split(/\s+/).at(0).replace(/[^a-z0-9áéíóúüñ]/gi,""));const p=t1?normTxt(txt).indexOf(t1):-1;if(p<=140)return txt.slice(0,700);return "…"+txt.slice(Math.max(0,p-140),p+560);})(),sha256:h,obra_id:oid,cap_inicio:idGlob,tiene_cap:true,obra_inicio:idObraIni};
+            if(seenObraGlobal.has(obraKey)){if(extraPool.length<50)extraPool.push(item);continue;}
+            if(skip++<off)continue;
+            seenObraGlobal.add(obraKey);
+            out.push(item);
             enEste++;if(enEste>=cuotaBloque||out.length>=50)break;
           }
         }
         st.free();if(out.length>=50||customDbs.hasOwnProperty(getCart()))break;
       }
+      if(out.length<50&&extraPool.length){out.push(...extraPool.slice(0,50-out.length));}
       for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
       if(off===0||!Array.isArray(window._adbColaBusqueda)){window._adbColaBusqueda=out.slice();window._adbUltimaQ=q;}
       else window._adbColaBusqueda.push(...out);
