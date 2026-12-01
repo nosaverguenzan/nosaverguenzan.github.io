@@ -157,7 +157,7 @@
         };
         box.appendChild(pie);
       }
-      pie.textContent="↓ Cargar siguientes 20 resultados ("+quedan+" tomos más disponibles)";
+      pie.textContent="↓ Cargar siguientes 20 ("+quedan+" tomos más · "+(window._adbHilosActivos||2)+" hilos RAM activos)";
     };
   });
 
@@ -205,6 +205,33 @@
     }
     return added;
   }
+
+  const calcMaxWorkers=()=>{
+    const ramGb=Number(navigator.deviceMemory||4);
+    const cores=Number(navigator.hardwareConcurrency||4);
+    const byRam=ramGb<=2?2:(ramGb<=4?4:(ramGb<=6?6:8));
+    return Math.max(2,Math.min(byRam,cores));
+  };
+  let workerPool=null,wSeq=0;
+  const wPending=new Map();
+  const getWorkerPool=()=>{
+    if(workerPool)return workerPool;
+    const n=calcMaxWorkers();
+    workerPool=Array.from({length:n},()=>{
+      const wk=new Worker("/assets/js/imprenta_worker.js?v=37");
+      wk.onmessage=ev=>{const cb=wPending.get(ev.data.id);if(cb){wPending.delete(ev.data.id);cb(ev.data);}};
+      wk.onerror=()=>{};
+      return wk;
+    });
+    return workerPool;
+  };
+  const queryBloqueWorker=(wk,bNum,q)=>new Promise(res=>{
+    const id=++wSeq;
+    const tm=setTimeout(()=>{if(wPending.has(id)){wPending.delete(id);res({items:[],notFound:false});}},12000);
+    wPending.set(id,data=>{clearTimeout(tm);res(data);});
+    wk.postMessage({id,bNum,q});
+  });
+
   window._adbRenderPieBus=()=>{
     const box=document.getElementById("res");if(!box)return;
     let pie=document.getElementById("adb-more-bus");
@@ -275,7 +302,6 @@
       if(p==="/api/buscar"){
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
       const myReqId=(window._adbBusSeq=(window._adbBusSeq||0)+1);
-      const tStart=performance.now();
       const cgAll=await getCatGlobal(),maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130,limB=Math.min(maxBloque,maxEst);
       if(off===0||!Array.isArray(window._adbBloquesQueue)||window._adbUltimaQ!==q){
         const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
@@ -286,43 +312,43 @@
         window._adbUltimaQ=q;
       }
       const extraPool=[];
-      const simpleTerm=(q&&!/\b(AND|OR|NOT)\b/i.test(q)&&!q.includes('"')&&!q.includes("-"))?q.trim():"";
-      while(window._adbBloquesQueue.length>0&&out.length<20&&(performance.now()-tStart)<3500){
-        if(window._adbBusSeq!==myReqId)return jr([]);
-        const b=window._adbBloquesQueue.shift();
-        const db=await getBloqueDb(b);if(!db)continue;
-        let st;
-        if(simpleTerm){
-          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal WHERE contenido LIKE ? OR titulo_real LIKE ? OR autor_real LIKE ? LIMIT 60");
-          const pat="%"+simpleTerm+"%";st.bind([pat,pat,pat]);
-        }else if(!q){
-          const rndOff=Math.floor(Math.random()*12000);
-          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal LIMIT 120 OFFSET "+rndOff);
-        }else{
-          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
+      if(customDbs.hasOwnProperty(getCart())){
+        const db=await getBloqueDb(1);
+        if(db){
+          const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
+          while(st.step()){
+            const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
+            const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
+            const arch=String(r.archivo_origen||"");
+            if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
+              out.push({id:Number(r.id||1),autor:String(r.autor_real||"Local"),obra:String(r.titulo_real||arch),fuente:arch,capitulo:String(r.cap_real||"Sección"),pagina:"Pág. 1",texto:txt.slice(0,700),sha256:r.sha256_fragmento||"0".repeat(64),obra_id:oid,cap_inicio:Number(r.id||1),tiene_cap:true,obra_inicio:Number(r.id_ini_obra||1)});
+              if(out.length>=20)break;
+            }
+          }
+          st.free();
         }
-        let enEste=0;
-        while(st.step()){
-          const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
-          const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
-          const arch=String(r.archivo_origen||"");
-          if(simpleTerm||!q||matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
-            const obraKey=normTxt(String(r.autor_real||"")+"|"+String(r.titulo_real||arch));
-            const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),h=r.sha256_fragmento||"0".repeat(64);
-            const idxF=Number(r.indice_fragmento||r.id||1),fIni=Number(r.frag_ini_obra||1),fFin=Number(r.frag_fin_obra||idxF);
-            const totPags=Math.max(1,Math.round((fFin-fIni+1)/3)),pagAct=Math.min(totPags,Math.max(1,Math.round((idxF-fIni+1)/3)));
-            const capNom=r.cap_real?cleanMuse(r.cap_real):"Sección general",fuenteNom=arch.replace(/\.md$/i,"").replace(/_/g," ");
-            const idGlob=Number(r.id||1),idObraIni=Number(r.id_ini_obra||fIni||idGlob);
-            const t1=normTxt((q.split(/\s+/).at(0)||"").replace(/[^a-z0-9áéíóúüñ]/gi,""));
-            const pos=t1?normTxt(txt).indexOf(t1):-1;
-            const snip=(!q||pos<=140)?txt.slice(0,700):("…"+txt.slice(Math.max(0,pos-140),pos+560));
-            const item={id:idGlob,autor:aut,obra:tit,fuente:fuenteNom,capitulo:capNom,pagina:"Pág. "+pagAct+" de "+totPags,texto:snip,sha256:h,obra_id:oid,cap_inicio:idGlob,tiene_cap:true,obra_inicio:idObraIni};
-            if(window._adbSeenObras.has(obraKey)){if(extraPool.length<20)extraPool.push(item);continue;}
-            window._adbSeenObras.add(obraKey);out.push(item);
-            enEste++;if(enEste>=7||out.length>=20)break;
+        window._adbBloquesQueue=[];
+      }else{
+        const pool=getWorkerPool(),nHilos=pool.length;
+        window._adbHilosActivos=nHilos;
+        let rondas=0;
+        while(window._adbBloquesQueue.length>0&&out.length<20&&rondas<3){
+          if(window._adbBusSeq!==myReqId)return jr([]);
+          rondas++;
+          const lote=window._adbBloquesQueue.splice(0,nHilos);
+          const resLote=await Promise.all(lote.map((bNum,idx)=>queryBloqueWorker(pool[idx],bNum,q)));
+          for(const resp of resLote){
+            for(const item of (resp.items||[])){
+              if(isObraLeida(item.obra_id))continue;
+              const obraKey=normTxt(item.autor+"|"+item.obra);
+              if(window._adbSeenObras.has(obraKey)){if(extraPool.length<20)extraPool.push(item);continue;}
+              window._adbSeenObras.add(obraKey);
+              out.push(item);
+              if(out.length>=20)break;
+            }
+            if(out.length>=20)break;
           }
         }
-        st.free();if(customDbs.hasOwnProperty(getCart()))break;
       }
       if(out.length<20&&extraPool.length)out.push(...extraPool.slice(0,20-out.length));
       for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
