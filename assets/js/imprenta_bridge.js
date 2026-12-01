@@ -74,7 +74,7 @@
     if(bNum>maxBloque)return null;
     if(blockCache.has(bNum)){const d=blockCache.get(bNum);blockCache.delete(bNum);blockCache.set(bNum,d);return d;}
     const pad=String(bNum).padStart(3,"0");
-    const url=bNum===1?"/assets/db/bloque_001.sqlite?v=30":("https://huggingface.co"+"/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_"+pad+".sqlite.gz?download=true");
+    const url=bNum===1?"/assets/db/bloque_001.sqlite?v=12":("https://huggingface.co"+"/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_"+pad+".sqlite.gz?download=true");
     try{
       const r=await _f(url);
       if(!r.ok){if(r.status===404)maxBloque=Math.min(maxBloque,bNum-1);return null;}
@@ -132,114 +132,33 @@
   },true);
 
   window.addEventListener("DOMContentLoaded",()=>{
-    let busCargando=false;
-    const cargarMasBus=async()=>{
-      if(busCargando||!Array.isArray(window._adbBloquesQueue)||!window._adbBloquesQueue.length)return;
-      const box=document.getElementById("res");
-      if(!box||box.offsetParent===null||!box.querySelector('.cita'))return;
-      busCargando=true;
-      const prevBtn=document.getElementById("adb-more-bus");
-      if(prevBtn)prevBtn.textContent="Buscando siguientes 20 en "+window._adbBloquesQueue.length+" tomos restantes...";
-      try{
-        if(typeof buscar==="function"){await buscar(true);}
-        else{
-          const r=await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+(window._adbColaBusqueda?.length||20));
-          const arr=await r.json();
-          if(Array.isArray(arr)&&arr.length){
-            const base=box.querySelectorAll(".cita").length;
-            arr.forEach((c,idx)=>{
-              const d=document.createElement("div");d.className="cita";
-              d.innerHTML='<div class="meta"><strong>'+c.autor+'</strong></div><h3>'+(base+idx+1)+'. '+c.obra+'</h3><div class="meta">'+c.fuente+' · '+c.capitulo+' · '+c.pagina+' · SHA-256: '+c.sha256+'</div><p>'+c.texto+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.cap_inicio+')">Ir al capítulo</button><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.obra_inicio+')">Leer obra entera</button></div>';
-              box.appendChild(d);
-            });
-          }
-        }
-      }finally{busCargando=false;pintarPieBus();}
-    };
-    const pintarPieBus=()=>{
+    window._adbPintarPieBus=()=>{
       const box=document.getElementById("res");if(!box)return;
       let pie=document.getElementById("adb-more-bus");
       const quedan=Array.isArray(window._adbBloquesQueue)?window._adbBloquesQueue.length:0;
-      if(!quedan){if(pie)pie.textContent="Fin de resultados: todos los tomos revisados.";return;}
+      if(!quedan){if(pie)pie.remove();return;}
       if(!pie){
         pie=document.createElement("button");pie.id="adb-more-bus";pie.type="button";pie.className="btno";
         pie.style.cssText="display:block;width:100%;margin:14px 0;padding:10px;font-weight:bold";
-        pie.onclick=cargarMasBus;
+        pie.onclick=async()=>{
+          pie.disabled=true;pie.textContent="Consultando siguiente tomo en Hugging Face...";
+          try{
+            const r=await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+(window._adbColaBusqueda?.length||20));
+            const arr=await r.json();
+            if(Array.isArray(arr)&&arr.length){
+              const base=box.querySelectorAll(".cita").length;
+              arr.forEach((c,idx)=>{
+                const d=document.createElement("div");d.className="cita";
+                d.innerHTML='<div class="meta"><strong>'+c.autor+'</strong></div><h3>'+(base+idx+1)+'. '+c.obra+'</h3><div class="meta">'+c.fuente+' · '+c.capitulo+' · '+c.pagina+' · SHA-256: '+c.sha256+'</div><p>'+c.texto+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.cap_inicio+')">Ir al capítulo</button><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.obra_inicio+')">Leer obra entera</button></div>';
+                box.insertBefore(d,pie);
+              });
+            }
+          }finally{pie.disabled=false;window._adbPintarPieBus();}
+        };
+        box.appendChild(pie);
       }
-      pie.textContent="↓ Cargar siguientes 20 resultados ("+quedan+" tomos por revisar)";
-      if(box.lastElementChild!==pie)box.appendChild(pie);
+      pie.textContent="↓ Cargar siguientes 20 resultados ("+quedan+" tomos más disponibles)";
     };
-    const resBox=document.getElementById("res");
-    if(resBox)new MutationObserver(pintarPieBus).observe(resBox,{childList:true});
-    window.addEventListener("scroll",()=>{
-      if((window.innerHeight+window.scrollY)>=document.body.offsetHeight-220)cargarMasBus();
-    },{passive:true});
-
-    window.expObra=function(fmt){
-      const tit=(document.getElementById("ltit")?.textContent||"obra").trim();
-      const frags=Array.from(document.querySelectorAll("#ltxt .frag")).map(el=>{
-        const c=el.cloneNode(true),m=c.querySelector(".meta");if(m)m.remove();return c.innerText.trim();
-      }).filter(Boolean).join("\n\n");
-      if(!frags)return;
-      if(fmt==="print"){
-        let ifr=document.getElementById("adb-print-ifr");
-        if(!ifr){ifr=document.createElement("iframe");ifr.id="adb-print-ifr";ifr.style.display="none";document.body.appendChild(ifr);}
-        const doc=ifr.contentWindow.document;
-        doc.open();
-        doc.write("<!doctype html><html><head><meta charset='utf-8'><title>"+tit+"</title></head><body><h1>"+tit+"</h1><pre style='white-space:pre-wrap'>"+frags.replace(/</g,"&lt;")+"</pre></body></html>");
-        doc.close();ifr.contentWindow.focus();setTimeout(()=>ifr.contentWindow.print(),250);return;
-      }
-      const blob=new Blob(["# "+tit+"\n\n"+frags],{type:"text/markdown;charset=utf-8"});
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-      a.download=tit.replace(/[^a-z0-9_-]/gi,"_").slice(0,50)+(fmt==="epub"?".html":".md");a.click();
-    };
-    const addHashBtn=()=>{
-      const zBtn=Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Z");
-      if(zBtn&&zBtn.parentElement&&!Array.from(zBtn.parentElement.querySelectorAll("button")).some(b=>b.textContent.trim()==="#")){
-        const hb=zBtn.cloneNode(true);hb.textContent="#";hb.title="Números y símbolos";
-        hb.onclick=()=>{if(typeof filCat==="function")filCat("#");else if(typeof setLetra==="function")setLetra("#");};
-        zBtn.parentElement.appendChild(hb);
-      }
-    };
-    addHashBtn();new MutationObserver(addHashBtn).observe(document.body,{childList:true,subtree:true});
-    const ltxt=document.getElementById("ltxt");
-    if(ltxt)new MutationObserver(()=>{const fs=ltxt.querySelectorAll(".frag");if(fs.length>120)for(let i=0;i<40;i++)fs[i].remove();}).observe(ltxt,{childList:true});
-    ["res","cat-box"].forEach(rid=>{
-      const box=document.getElementById(rid);if(!box)return;
-      new MutationObserver(()=>{
-        box.querySelectorAll(".cita,.card,.item").forEach(card=>{
-          if(card.dataset.adbX)return;
-          const btn=card.querySelector("button[onclick*='abrirLector']");
-          const parts=String(btn?.getAttribute("onclick")||"").split("abrirLector(");
-          if(parts.length<2)return;
-          const oid=Number(parts.at(1).split(",").at(0));if(!oid)return;
-          card.dataset.adbX="1";card.style.position="relative";
-          const xb=document.createElement("button");xb.type="button";xb.textContent="✕";xb.title="Ocultar leído";
-          xb.style.cssText="position:absolute;top:6px;right:6px;padding:1px 6px;font-size:.72rem;border:1px solid #999;background:#fff;color:#444;cursor:pointer";
-          xb.onclick=ev=>{ev.stopPropagation();marcarObraLeida(oid);card.remove();};
-          card.appendChild(xb);
-        });
-      }).observe(box,{childList:true,subtree:true});
-    });
-    const host=document.getElementById("rss-last-sync");
-    if(host&&!document.getElementById("adb-rss-arch-bar")){
-      const bar=document.createElement("div");bar.id="adb-rss-arch-bar";
-      bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:10px;border:1px solid #000;background:#f8f8f8;font-size:.82rem";
-      bar.innerHTML='<strong>Hemeroteca:</strong><select id="adb-rss-dias" style="padding:4px;border:1px solid #000"><option value="7">7 días</option><option value="15">15 días</option><option value="30" selected>30 días</option><option value="0">Todas</option></select><button type="button" class="btno" id="adb-rss-clean-old">Purgar antiguas</button><button type="button" class="btno" id="adb-rss-dl-all">↓ Descargar (.MD)</button><span id="adb-rss-arch-msg" style="font-weight:bold"></span>';
-      host.parentNode.insertBefore(bar,host.nextSibling);
-      document.getElementById("adb-rss-clean-old").onclick=()=>{
-        const dias=Number(document.getElementById("adb-rss-dias").value),arts=ga();
-        if(dias===0){sa([]);document.getElementById("adb-rss-arch-msg").textContent="Vaciada.";return;}
-        const keep=arts.filter(a=>(a.ts||Date.now())>=Date.now()-(dias*86400000));sa(keep);
-        document.getElementById("adb-rss-arch-msg").textContent=(arts.length-keep.length)+" eliminadas.";
-      };
-      document.getElementById("adb-rss-dl-all").onclick=()=>{
-        const arts=ga();if(!arts.length)return;
-        const md="# Hemeroteca Libre\n\n"+arts.map((a,i)=>"## "+(i+1)+". "+a.titulo+"\n"+(a.fullTxt||a.texto)).join("\n\n---\n\n");
-        const el=document.createElement("a");el.href=URL.createObjectURL(new Blob([md],{type:"text/markdown;charset=utf-8"}));
-        el.download="hemeroteca_rss.md";el.click();
-      };
-    }
   });
 
   async function fetchFullRssBody(link,fallback){
@@ -334,10 +253,10 @@
         window._adbBloquesQueue=[1,...rem];window._adbSeenObras=new Set();window._adbColaBusqueda=[];window._adbUltimaQ=q;
       }
       const extraPool=[];let bloquesLeidos=0;
-      while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<1){
+      while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<3){
         const b=window._adbBloquesQueue.shift();bloquesLeidos++;
         const db=await getBloqueDb(b);if(!db)continue;
-        const rndOff=Math.floor(Math.random()*9000);const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal LIMIT 6000 OFFSET "+rndOff);let enEste=0;
+        const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");let enEste=0;
         while(st.step()){
           const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
           const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
@@ -365,6 +284,7 @@
       for(let i=1;i<out.length;i++){if(normTxt(out[i].autor)===normTxt(out[i-1].autor)){const sw=out.findIndex((x,k)=>k>i&&normTxt(x.autor)!==normTxt(out[i-1].autor));if(sw!==-1)[out[i],out[sw]]=[out[sw],out[i]];}}
       window._adbColaBusqueda.push(...out);
       window._adbModoAntologia=null;
+      setTimeout(()=>{if(window._adbPintarPieBus)window._adbPintarPieBus();},80);
       return jr(out);
     }
 
