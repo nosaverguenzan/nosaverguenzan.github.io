@@ -329,9 +329,9 @@
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
       const cgAll=await getCatGlobal(),maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130,limB=Math.min(maxBloque,maxEst);
       if(off===0||!Array.isArray(window._adbBloquesQueue)||window._adbUltimaQ!==q){
-        const todos=[];for(let k=1;k<=limB;k++)todos.push(k);
-        for(let i=todos.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[todos[i],todos[j]]=[todos[j],todos[i]];}
-        window._adbBloquesQueue=todos;window._adbSeenObras=new Set();window._adbColaBusqueda=[];window._adbUltimaQ=q;
+        const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
+        for(let i=rem.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rem[i],rem[j]]=[rem[j],rem[i]];}
+        window._adbBloquesQueue=[1,...rem];window._adbSeenObras=new Set();window._adbColaBusqueda=[];window._adbUltimaQ=q;
       }
       const extraPool=[];let bloquesLeidos=0;
       while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<1){
@@ -344,7 +344,7 @@
           const arch=String(r.archivo_origen||"");
           if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
             const obraKey=normTxt(String(r.autor_real||"")+"|"+String(r.titulo_real||arch));
-            const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),h=r.sha256_fragmento||await sha256(txt);
+            const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento"),h=r.sha256_fragmento||"0".repeat(64);
             const idxF=Number(r.indice_fragmento||r.id||1),fIni=Number(r.frag_ini_obra||1),fFin=Number(r.frag_fin_obra||idxF);
             const totPags=Math.max(1,Math.round((fFin-fIni+1)/3)),pagAct=Math.min(totPags,Math.max(1,Math.round((idxF-fIni+1)/3)));
             const capNom=r.cap_real?cleanMuse(r.cap_real):"Sección general",fuenteNom=arch.replace(/\.md$/i,"").replace(/_/g," ");
