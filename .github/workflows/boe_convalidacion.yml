@@ -1,7 +1,5 @@
 name: Vigia Convalidacion RDL (30 dias)
 on:
-  schedule:
-    - cron: '30 7 * * *'
   workflow_dispatch:
 permissions:
   contents: write
