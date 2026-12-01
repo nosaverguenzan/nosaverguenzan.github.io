@@ -31,15 +31,17 @@ async function openBloque(bNum) {
   if (curBNum === bNum && curDb) return curDb;
   if (curDb) { try { curDb.close(); } catch (e) {} curDb = null; curBNum = -1; }
   const pad = String(bNum).padStart(3, "0");
-  const url = bNum === 1 ? "/assets/db/bloque_001.sqlite?v=12" : ("https://huggingface.co" + "/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_" + pad + ".sqlite.gz?download=true");
+  const url = "https://huggingface.co" + "/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_" + pad + ".sqlite.gz?download=true";
   const r = await fetch(url);
   if (!r.ok) return null;
   let buf = await r.arrayBuffer();
-  if (bNum > 1 && "DecompressionStream" in self) {
+  if ("DecompressionStream" in self) {
     buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   }
   const SQL = await getSql();
-  curDb = new SQL.Database(new Uint8Array(buf));
+  const view = new Uint8Array(buf);
+  curDb = new SQL.Database(view);
+  buf = null;
   curBNum = bNum;
   return curDb;
 }
@@ -48,40 +50,41 @@ self.onmessage = async e => {
   const { id, bNum, q } = e.data;
   try {
     const db = await openBloque(bNum);
-    if (!db) { self.postMessage({ id, items: [], notFound: bNum > 1 }); return; }
-    const simpleTerm = (q && !/\b(AND|OR|NOT)\b/i.test(q) && !q.includes('"') && !q.includes("-")) ? q.trim() : "";
-    let st;
-    if (simpleTerm) {
-      st = db.prepare("SELECT rowid as id,* FROM corpus_doctrinal WHERE contenido LIKE ? OR titulo_real LIKE ? OR autor_real LIKE ? LIMIT 50");
-      const pat = "%" + simpleTerm + "%"; st.bind([pat, pat, pat]);
-    } else if (!q) {
-      const rndOff = Math.floor(Math.random() * 12000);
-      st = db.prepare("SELECT rowid as id,* FROM corpus_doctrinal LIMIT 80 OFFSET " + rndOff);
-    } else {
-      st = db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
+    if (!db) { self.postMessage({ id, items: [] }); return; }
+    const st = db.prepare("SELECT rowid as id, obra_id_real, autor_real, titulo_real, cap_real, archivo_origen, indice_fragmento, frag_ini_obra, frag_fin_obra, id_ini_obra, sha256_fragmento, contenido FROM corpus_doctrinal");
+    const rows = [];
+    while (st.step()) rows.push(st.getAsObject());
+    st.free();
+    for (let i = rows.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rows[i], rows[j]] = [rows[j], rows[i]];
     }
-    const items = [];
+    const items = [], extra = [], seenLocal = new Set();
     const t1 = normTxt((q.split(/\s+/).at(0) || "").replace(/[^a-z0-9áéíóúüñ]/gi, ""));
-    while (st.step()) {
-      const r = st.getAsObject(), txt = cleanMuse(r.contenido || "");
+    for (const r of rows) {
+      const txt = cleanMuse(r.contenido || "");
       if (!txt) continue;
       const arch = String(r.archivo_origen || "");
-      if (simpleTerm || !q || matchBool(txt + " " + arch + " " + String(r.autor_real || "") + " " + String(r.titulo_real || ""), q)) {
+      if (!q || matchBool(txt + " " + arch + " " + String(r.autor_real || "") + " " + String(r.titulo_real || ""), q)) {
         const oid = Number(r.obra_id_real || r.id || 1);
         const aut = String(r.autor_real || "Corpus CC0"), tit = String(r.titulo_real || arch || "Documento");
+        const oKey = normTxt(aut + "|" + tit);
         const idxF = Number(r.indice_fragmento || r.id || 1), fIni = Number(r.frag_ini_obra || 1), fFin = Number(r.frag_fin_obra || idxF);
         const totPags = Math.max(1, Math.round((fFin - fIni + 1) / 3)), pagAct = Math.min(totPags, Math.max(1, Math.round((idxF - fIni + 1) / 3)));
         const capNom = r.cap_real ? cleanMuse(r.cap_real) : "Sección general";
         const idGlob = Number(r.id || 1), idObraIni = Number(r.id_ini_obra || fIni || idGlob);
         const pos = t1 ? normTxt(txt).indexOf(t1) : -1;
         const snip = (!q || pos <= 140) ? txt.slice(0, 700) : ("…" + txt.slice(Math.max(0, pos - 140), pos + 560));
-        items.push({ id: idGlob, autor: aut, obra: tit, fuente: arch.replace(/\.md$/i, "").replace(/_/g, " "), capitulo: capNom, pagina: "Pág. " + pagAct + " de " + totPags, texto: snip, sha256: r.sha256_fragmento || "0".repeat(64), obra_id: oid, cap_inicio: idGlob, tiene_cap: true, obra_inicio: idObraIni });
-        if (items.length >= 15) break;
+        const item = { id: idGlob, autor: aut, obra: tit, fuente: arch.replace(/\.md$/i, "").replace(/_/g, " "), capitulo: capNom, pagina: "Pág. " + pagAct + " de " + totPags, texto: snip, sha256: r.sha256_fragmento || "0".repeat(64), obra_id: oid, cap_inicio: idGlob, tiene_cap: true, obra_inicio: idObraIni };
+        if (seenLocal.has(oKey)) { if (extra.length < 8) extra.push(item); continue; }
+        seenLocal.add(oKey);
+        items.push(item);
+        if (items.length >= 8) break;
       }
     }
-    st.free();
-    self.postMessage({ id, items, notFound: false });
+    if (items.length < 8 && extra.length) items.push(...extra.slice(0, 8 - items.length));
+    self.postMessage({ id, items });
   } catch (err) {
-    self.postMessage({ id, items: [], notFound: false });
+    self.postMessage({ id, items: [] });
   }
 };

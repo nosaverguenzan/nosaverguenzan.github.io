@@ -306,31 +306,61 @@
       if(off===0||!Array.isArray(window._adbBloquesQueue)||window._adbUltimaQ!==q){
         const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
         for(let i=rem.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rem[i],rem[j]]=[rem[j],rem[i]];}
-        window._adbBloquesQueue=[1,...rem];
+        window._adbBloquesQueue=rem;
         window._adbSeenObras=new Set();
         window._adbColaBusqueda=[];
         window._adbUltimaQ=q;
+        window._adbBloque1Pendiente=true;
       }
       const extraPool=[];
       if(customDbs.hasOwnProperty(getCart())){
-        const db=await getBloqueDb(1);
-        if(db){
-          const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
-          while(st.step()){
-            const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
-            const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
-            const arch=String(r.archivo_origen||"");
-            if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
-              out.push({id:Number(r.id||1),autor:String(r.autor_real||"Local"),obra:String(r.titulo_real||arch),fuente:arch,capitulo:String(r.cap_real||"Sección"),pagina:"Pág. 1",texto:txt.slice(0,700),sha256:r.sha256_fragmento||"0".repeat(64),obra_id:oid,cap_inicio:Number(r.id||1),tiene_cap:true,obra_inicio:Number(r.id_ini_obra||1)});
-              if(out.length>=20)break;
+        if(off===0){
+          const db=await getBloqueDb(1);
+          if(db){
+            const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
+            while(st.step()){
+              const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
+              const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
+              const arch=String(r.archivo_origen||"");
+              if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
+                out.push({id:Number(r.id||1),autor:String(r.autor_real||"Local"),obra:String(r.titulo_real||arch),fuente:arch,capitulo:String(r.cap_real||"Sección"),pagina:"Pág. 1",texto:txt.slice(0,700),sha256:r.sha256_fragmento||"0".repeat(64),obra_id:oid,cap_inicio:Number(r.id||1),tiene_cap:true,obra_inicio:Number(r.id_ini_obra||1)});
+                if(out.length>=20)break;
+              }
             }
+            st.free();
           }
-          st.free();
         }
         window._adbBloquesQueue=[];
       }else{
+        if(window._adbBloque1Pendiente){
+          window._adbBloque1Pendiente=false;
+          const db1=await getBloqueDb(1);
+          if(db1){
+            const st1=db1.prepare("SELECT rowid as id, obra_id_real, autor_real, titulo_real, cap_real, archivo_origen, indice_fragmento, frag_ini_obra, frag_fin_obra, id_ini_obra, sha256_fragmento, contenido FROM corpus_doctrinal");
+            const rows1=[];while(st1.step())rows1.push(st1.getAsObject());st1.free();
+            for(let i=rows1.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rows1[i],rows1[j]]=[rows1[j],rows1[i]];}
+            const t1=normTxt((q.split(/\s+/).at(0)||"").replace(/[^a-z0-9áéíóúüñ]/gi,""));
+            for(const r of rows1){
+              const txt=cleanMuse(r.contenido||"");if(!txt)continue;
+              const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
+              const arch=String(r.archivo_origen||"");
+              if(!q||matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
+                const aut=String(r.autor_real||"Corpus CC0"),tit=String(r.titulo_real||arch||"Documento");
+                const oKey=normTxt(aut+"|"+tit);
+                const idxF=Number(r.indice_fragmento||r.id||1),fIni=Number(r.frag_ini_obra||1),fFin=Number(r.frag_fin_obra||idxF);
+                const totPags=Math.max(1,Math.round((fFin-fIni+1)/3)),pagAct=Math.min(totPags,Math.max(1,Math.round((idxF-fIni+1)/3)));
+                const idGlob=Number(r.id||1),idObraIni=Number(r.id_ini_obra||fIni||idGlob);
+                const pos=t1?normTxt(txt).indexOf(t1):-1;
+                const snip=(!q||pos<=140)?txt.slice(0,700):("…"+txt.slice(Math.max(0,pos-140),pos+560));
+                const item={id:idGlob,autor:aut,obra:tit,fuente:arch.replace(/\.md$/i,"").replace(/_/g," "),capitulo:r.cap_real?cleanMuse(r.cap_real):"Sección general",pagina:"Pág. "+pagAct+" de "+totPags,texto:snip,sha256:r.sha256_fragmento||"0".repeat(64),obra_id:oid,cap_inicio:idGlob,tiene_cap:true,obra_inicio:idObraIni};
+                if(window._adbSeenObras.has(oKey)){if(extraPool.length<10)extraPool.push(item);continue;}
+                window._adbSeenObras.add(oKey);out.push(item);
+                if(out.length>=6)break;
+              }
+            }
+          }
+        }
         const pool=getWorkerPool(),nHilos=pool.length;
-        window._adbHilosActivos=nHilos;
         let rondas=0;
         while(window._adbBloquesQueue.length>0&&out.length<20&&rondas<3){
           if(window._adbBusSeq!==myReqId)return jr([]);
@@ -340,10 +370,9 @@
           for(const resp of resLote){
             for(const item of (resp.items||[])){
               if(isObraLeida(item.obra_id))continue;
-              const obraKey=normTxt(item.autor+"|"+item.obra);
-              if(window._adbSeenObras.has(obraKey)){if(extraPool.length<20)extraPool.push(item);continue;}
-              window._adbSeenObras.add(obraKey);
-              out.push(item);
+              const oKey=normTxt(item.autor+"|"+item.obra);
+              if(window._adbSeenObras.has(oKey)){if(extraPool.length<20)extraPool.push(item);continue;}
+              window._adbSeenObras.add(oKey);out.push(item);
               if(out.length>=20)break;
             }
             if(out.length>=20)break;
@@ -355,7 +384,6 @@
       for(let i=1;i<out.length;i++){if(normTxt(out[i].autor)===normTxt(out[i-1].autor)){const sw=out.findIndex((x,k)=>k>i&&normTxt(x.autor)!==normTxt(out[i-1].autor));if(sw!==-1)[out[i],out[sw]]=[out[sw],out[i]];}}
       window._adbColaBusqueda.push(...out);
       window._adbModoAntologia=null;
-      setTimeout(()=>{if(window._adbRenderPieBus)window._adbRenderPieBus();},60);
       return jr(out);
     }
 
