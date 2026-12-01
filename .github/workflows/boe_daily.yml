@@ -29,4 +29,4 @@ jobs:
           git config user.email "bot@sinstitucion.local"
           git add constitucion/
           git commit -m "Actualizacion doctrinal BOE" || true
-          git pull --rebase --autostash && git push
+          git pull --rebase --autostash && git checkout -B borrador/boe-diario && git push -f origin borrador/boe-diario && gh pr create --base main --head borrador/boe-diario --title "Borrador diario BOE (pendiente de Aduana QA)" --body "Generado automáticamente. Requiere revisión antes de fusionar a main." || true
