@@ -106,12 +106,16 @@
   },true);
 
   window.addEventListener("DOMContentLoaded",()=>{
-    const zBtn=Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Z");
-    if(zBtn&&zBtn.parentElement&&!Array.from(zBtn.parentElement.querySelectorAll("button")).some(b=>b.textContent.trim()==="#")){
-      const hb=zBtn.cloneNode(true);hb.textContent="#";hb.title="Números y símbolos";
-      hb.onclick=()=>{if(typeof filCat==="function")filCat("#");else if(typeof setLetra==="function")setLetra("#");};
-      zBtn.parentElement.appendChild(hb);
-    }
+    const addHashBtn=()=>{
+      const zBtn=Array.from(document.querySelectorAll("button")).find(b=>b.textContent.trim()==="Z");
+      if(zBtn&&zBtn.parentElement&&!Array.from(zBtn.parentElement.querySelectorAll("button")).some(b=>b.textContent.trim()==="#")){
+        const hb=zBtn.cloneNode(true);hb.textContent="#";hb.title="Números y símbolos";
+        hb.onclick=()=>{if(typeof filCat==="function")filCat("#");else if(typeof setLetra==="function")setLetra("#");};
+        zBtn.parentElement.appendChild(hb);
+      }
+    };
+    addHashBtn();
+    new MutationObserver(addHashBtn).observe(document.body,{childList:true,subtree:true});
 if(typeof initCfg==="function")initCfg();
     window.expObra=function(fmt){
       const tit=(document.getElementById("ltit")?.textContent||"obra").trim();
@@ -255,14 +259,15 @@ if(typeof initCfg==="function")initCfg();
       const cgAll=await getCatGlobal();
       const maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130;
       const limB=Math.min(maxBloque,maxEst);
-      const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
-      for(let i=rem.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rem[i],rem[j]]=[rem[j],rem[i]];}
-      const ordenBloques=[1,...rem.slice(0,5)];
+      const todos=[];for(let k=1;k<=limB;k++)todos.push(k);
+      for(let i=todos.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[todos[i],todos[j]]=[todos[j],todos[i]];}
+      const ordenBloques=q?todos.slice(0,10):todos.slice(0,4);
+      const cuotaBloque=q?15:10;
       for(const b of ordenBloques){
-        const db=await getBloqueDb(b);if(!db)break;
-        const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal ORDER BY RANDOM()");let skip=0;
+        const db=await getBloqueDb(b);if(!db)continue;
+        const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal ORDER BY RANDOM()");let skip=0,enEste=0;
         while(st.step()){
-          const r=st.getAsObject(),txt=String(r.contenido||"");if(!txt)continue;
+          const r=st.getAsObject(),txt=String(r.contenido||"").replace(/<\/?(em|i|b|strong|p|br)\s*\/?>/gi,"");if(!txt)continue;
           const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
           const arch=String(r.archivo_origen||"");
           if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
@@ -273,7 +278,7 @@ if(typeof initCfg==="function")initCfg();
             const capNom=r.cap_real?String(r.cap_real):"Sección general",fuenteNom=arch.replace(/\.md$/i,"").replace(/_/g," ");
             const idGlob=Number(r.id||1),idObraIni=Number(r.id_ini_obra||fIni||idGlob),tieneCap=Boolean(r.cap_real&&r.cap_ini_real);
             out.push({id:idGlob,autor:aut,obra:tit,fuente:fuenteNom,capitulo:capNom,pagina:"Pág. "+pagAct+" de "+totPags,texto:txt.slice(0,700),sha256:h,obra_id:oid,cap_inicio:idGlob,tiene_cap:tieneCap,obra_inicio:idObraIni});
-            if(out.length>=40)break;
+            enEste++;if(enEste>=cuotaBloque||out.length>=40)break;
           }
         }
         st.free();if(out.length>=40||customDbs.hasOwnProperty(getCart()))break;
@@ -301,7 +306,7 @@ if(typeof initCfg==="function")initCfg();
         const frags=[];let fAut=null,fTit=null,prevOid=o?o.id:null,lastId=startId,lastFin=o?o.frag_fin:0;
         while(stF.step()){
           const r=stF.getAsObject();if(!fAut&&r.autor_real)fAut=r.autor_real;if(!fTit&&r.titulo_real)fTit=r.titulo_real;
-          const curOid=Number(r.obra_id_real||prevOid||0);let txt=String(r.contenido||"");
+          const curOid=Number(r.obra_id_real||prevOid||0);let txt=String(r.contenido||"").replace(/<\/?(em|i|b|strong|p|br)\s*\/?>/gi,"");
           if((prevOid&&curOid&&curOid!==prevOid&&r.titulo_real)||(ini>1&&Number(r.id)===startId&&startId===1&&r.titulo_real))txt="\n══════════════════════════════\n"+String(r.autor_real||"Corpus CC0").toUpperCase()+" — "+String(r.titulo_real)+"\n══════════════════════════════\n\n"+txt;
           prevOid=curOid;lastId=Number(r.id||lastId);lastFin=Number(r.frag_fin_obra||lastFin);
           frags.push({indice:Number(r.id),texto:txt,sha256:String(r.sha256_fragmento||"0".repeat(64))});
