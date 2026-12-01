@@ -32,7 +32,7 @@
   const gf=()=>{try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)return p;}}catch(e){}localStorage.setItem(FK,JSON.stringify(REAL_RSS));return REAL_RSS;};
   const sf=a=>localStorage.setItem(FK,JSON.stringify(a));
   const ga=()=>{try{return JSON.parse(localStorage.getItem(AK)||"[]");}catch(e){return[];}};
-  const sa=a=>localStorage.setItem(AK,JSON.stringify(a.slice(0,400)));
+  const sa=a=>localStorage.setItem(AK,JSON.stringify(a.slice(0,1000)));
   const gp=()=>{try{return JSON.parse(localStorage.getItem(PK)||'{"obras":{},"ultima":null}');}catch(e){return {obras:{},ultima:null};}};
   const sp=d=>localStorage.setItem(PK,JSON.stringify(d));
   const isObraLeida=oid=>Boolean(gp().obras[String(oid)]?.completado);
@@ -163,25 +163,46 @@ if(typeof initCfg==="function")initCfg();
     }
   });
 
+  async function fetchFullRssBody(link,fallback){
+    if(!link||!link.startsWith("http"))return fallback;
+    try{
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),7000),r=await _f("https://jina.ai"+link,{signal:c.signal});clearTimeout(t);
+      if(r.ok){
+        const md=await r.text(),body=md.split(/Markdown Content:/i).pop().replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/\n{3,}/g,"\n\n").trim();
+        if(body.length>fallback.length)return body.slice(0,22000);
+      }
+    }catch(e){}
+    return fallback;
+  }
   async function syncOneFeed(f,arts,seen){
     let added=0;
-    for(const target of [f.url,"https://allorigins.win"+"/raw?url="+encodeURIComponent(f.url),"https://corsproxy.io"+"/?url="+encodeURIComponent(f.url)]){
+    const targets=[f.url,"https://allorigins.win"+"/raw?url="+encodeURIComponent(f.url),"https://corsproxy.io"+"/?url="+encodeURIComponent(f.url),"https://codetabs.com"+"/v1/proxy?quest="+encodeURIComponent(f.url)];
+    for(const target of targets){
       try{
-        const c=new AbortController(),t=setTimeout(()=>c.abort(),8500),r=await _f(target,{signal:c.signal});clearTimeout(t);
+        const c=new AbortController(),t=setTimeout(()=>c.abort(),10000),r=await _f(target,{signal:c.signal});clearTimeout(t);
         if(r.ok){
           const tx=await r.text();
           if(tx.includes("<item")||tx.includes("<entry")){
             const doc=new DOMParser().parseFromString(tx,"text/xml");
+            const nuevos=[];
             for(const [idx,it] of Array.from(doc.querySelectorAll("item,entry")).entries()){
-              if(idx>=6)break;
+              if(idx>=20)break;
               const tit=(it.querySelector("title")?.textContent||"").trim();
               const link=(it.querySelector("link")?.textContent||it.querySelector("link")?.getAttribute("href")||"").trim();
               const ts=Date.parse((it.querySelector("pubDate,published,updated")?.textContent||"").trim())||Date.now();
               const rawCreator=(it.querySelector("creator,author > name,author")?.textContent||"").trim();
               const autorNoticia=rawCreator&&rawCreator.length<80?rawCreator:tit;
               const rawBody=(it.getElementsByTagNameNS("*","encoded")?.textContent||it.querySelector("content,description,summary")?.textContent||"");
-              const desc=rawBody.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,15000);
-              if(tit&&!seen.has(tit)){seen.add(tit);const h=await sha256(f.nombre+"|"+tit+"|"+desc);arts.push({id:0,ts,medio:f.nombre,autor:autorNoticia,titulo:tit,link,texto:desc||tit,sha256:h});added++;}
+              const desc=rawBody.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,18000);
+              if(tit&&!seen.has(tit)){seen.add(tit);nuevos.push({ts,medio:f.nombre,autor:autorNoticia,titulo:tit,link,desc:desc||tit});}
+            }
+            for(let i=0;i<nuevos.length;i+=4){
+              const batch=await Promise.all(nuevos.slice(i,i+4).map(async n=>{
+                const full=n.desc.length<900?await fetchFullRssBody(n.link,n.desc):n.desc;
+                const h=await sha256(n.medio+"|"+n.titulo+"|"+full);
+                return {id:0,ts:n.ts,medio:n.medio,autor:n.autor,titulo:n.titulo,link:n.link,texto:n.desc,fullTxt:full,sha256:h};
+              }));
+              arts.push(...batch);added+=batch.length;
             }
             return added;
           }
@@ -226,7 +247,7 @@ if(typeof initCfg==="function")initCfg();
       const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       let res=arts.filter(a=>!isObraLeida(a.id));
       if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
-      if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+a.texto+" "+(a.medio||""),q));
+      if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
       if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>({id:a.id,autor:a.autor,titulo:a.titulo,paginas:calcPags(a.texto),completado:false,ultimo:1}))});}
       if(p==="/api/buscar"){window._adbRssState=null;return jr(res.slice(off,off+40).map(a=>{const body=a.fullTxt||a.texto||"",tp=calcPags(body),pos=q?normTxt(body).indexOf(normTxt(q.replace(/"/g,""))):0,chunkStart=pos>0?Math.floor(pos/950)+1:1,snip=pos>120?body.slice(Math.max(0,pos-120),pos+580):body.slice(0,700);return {id:a.id,autor:a.autor,obra:a.titulo,fuente:a.medio||"Hemeroteca RSS",capitulo:"Sección general",pagina:"Pág. "+Math.min(tp,Math.ceil(chunkStart/2))+" de "+tp,texto:snip,sha256:a.sha256,obra_id:a.id,cap_inicio:chunkStart,tiene_cap:false,obra_inicio:1};}));}
