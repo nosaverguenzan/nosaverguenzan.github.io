@@ -274,6 +274,8 @@
       if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>({id:a.id,autor:a.autor,titulo:a.titulo,paginas:calcPags(a.texto),completado:false,ultimo:1}))});}
       if(p==="/api/buscar"){
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
+      const myReqId=(window._adbBusSeq=(window._adbBusSeq||0)+1);
+      const tStart=performance.now();
       const cgAll=await getCatGlobal(),maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130,limB=Math.min(maxBloque,maxEst);
       if(off===0||!Array.isArray(window._adbBloquesQueue)||window._adbUltimaQ!==q){
         const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
@@ -283,18 +285,19 @@
         window._adbColaBusqueda=[];
         window._adbUltimaQ=q;
       }
-      const extraPool=[];let bloquesLeidos=0;
+      const extraPool=[];
       const simpleTerm=(q&&!/\b(AND|OR|NOT)\b/i.test(q)&&!q.includes('"')&&!q.includes("-"))?q.trim():"";
-      while(window._adbBloquesQueue.length>0&&out.length<20&&bloquesLeidos<3){
-        const b=window._adbBloquesQueue.shift();bloquesLeidos++;
+      while(window._adbBloquesQueue.length>0&&out.length<20&&(performance.now()-tStart)<3500){
+        if(window._adbBusSeq!==myReqId)return jr([]);
+        const b=window._adbBloquesQueue.shift();
         const db=await getBloqueDb(b);if(!db)continue;
         let st;
         if(simpleTerm){
-          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal WHERE contenido LIKE ? OR titulo_real LIKE ? OR autor_real LIKE ?");
+          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal WHERE contenido LIKE ? OR titulo_real LIKE ? OR autor_real LIKE ? LIMIT 60");
           const pat="%"+simpleTerm+"%";st.bind([pat,pat,pat]);
         }else if(!q){
           const rndOff=Math.floor(Math.random()*12000);
-          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal LIMIT 300 OFFSET "+rndOff);
+          st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal LIMIT 120 OFFSET "+rndOff);
         }else{
           st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
         }
