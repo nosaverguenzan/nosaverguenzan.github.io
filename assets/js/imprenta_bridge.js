@@ -279,7 +279,7 @@ if(typeof initCfg==="function")initCfg();
             const totPags=Math.max(1,Math.round((fFin-fIni+1)/3)),pagAct=Math.min(totPags,Math.max(1,Math.round((idxF-fIni+1)/3)));
             const capNom=r.cap_real?cleanMuse(r.cap_real):"Sección general",fuenteNom=arch.replace(/\.md$/i,"").replace(/_/g," ");
             const idGlob=Number(r.id||1),idObraIni=Number(r.id_ini_obra||fIni||idGlob);
-            out.push({id:idGlob,autor:aut,obra:tit,fuente:fuenteNom,capitulo:capNom,pagina:"Pág. "+pagAct+" de "+totPags,texto:txt.slice(0,700),sha256:h,obra_id:oid,cap_inicio:idGlob,tiene_cap:true,obra_inicio:idObraIni});
+            out.push({id:idGlob,autor:aut,obra:tit,fuente:fuenteNom,capitulo:capNom,pagina:"Pág. "+pagAct+" de "+totPags,texto:(()=>{if(!q)return txt.slice(0,700);const t1=normTxt(q.split(/\s+/)[0].replace(/[^a-z0-9áéíóúüñ]/gi,""));const p=t1?normTxt(txt).indexOf(t1):-1;if(p<=140)return txt.slice(0,700);return "…"+txt.slice(Math.max(0,p-140),p+560);})(),sha256:h,obra_id:oid,cap_inicio:idGlob,tiene_cap:true,obra_inicio:idObraIni});
             enEste++;if(enEste>=cuotaBloque||out.length>=50)break;
           }
         }
