@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=79"></script>
+<script src="/assets/js/imprenta_bridge.js?v=80"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -87,7 +87,7 @@ async function chgCart(c){await fetch("/api/cambiar_cartucho?c="+encodeURICompon
 async function rag(masRes=false){if(!masRes){cerrarLector(false);qRag=document.getElementById("q").value.trim();if(!qRag)return;offRag=0;numCita=0;finRag=false;document.getElementById("res").innerHTML="";}const lg=document.getElementById("lang-q").value;if(loadRag||finRag)return;loadRag=true;const r=await fetch(`/api/buscar?q=${encodeURIComponent(qRag)}&lang=${encodeURIComponent(lg)}&off=${offRag}`),d=await r.json();loadRag=false;if(!d.length){finRag=true;if(!masRes)document.getElementById("res").innerHTML="<p>Sin resultados.</p>";return;}const html=d.map(x=>`<div class="cita"><div style="font-family:sans-serif;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;font-weight:bold">${x.autor}</div><strong style="font-size:1.08rem">${++numCita}. ${x.obra}</strong><div class="meta">${x.fuente&&!x.fuente.startsWith("Cerebro_")?x.fuente+" · ":""}${x.capitulo} · ${x.pagina} · SHA-256: ${x.sha256}</div><div>${x.texto.replace(/</g,"&lt;")}</div><div style="margin-top:8px"><button class="btno" onclick="cp(this)">Copiar</button><button class="btno" onclick="abrirLector(${x.obra_id},${x.cap_inicio},'t1')">${x.tiene_cap?"Ir al capítulo":"Leer desde cita"}</button><button class="btno" onclick="abrirLector(${x.obra_id},${x.obra_inicio},'t1')">Leer obra entera</button></div></div>`).join("");document.getElementById("res").insertAdjacentHTML("beforeend",html);document.getElementById("ncap").style.display="block";document.getElementById("top").style.display="block";offRag+=180;}
 function cp(b){const c=b.closest(".cita");const t=c?c.innerText.split("Copiar").shift().trim():"";const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.left="-9999px";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,99999);document.execCommand("copy");ta.remove();if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});b.textContent="Copiado ✓";setTimeout(()=>b.textContent="Copiar",1500);}
 function abrirLector(oid,ini,origen){window.oidAbierto=Number(oid)||0;volverA=origen||sessionStorage.getItem("tabAct")||"t1";if(ctrlLector)ctrlLector.abort();ctrlLector=new AbortController();document.getElementById("busc-box").style.display="none";document.getElementById("res").style.display="none";document.getElementById("cat-box").style.display="none";document.getElementById("vis").style.display="block";document.getElementById("ncap").style.display="block";document.getElementById("top").style.display="block";document.getElementById("ltxt").innerHTML="";oidAct=oid;fragAct=ini;fin=false;load=false;window.scrollTo(0,0);mas();}
-function cerrarLector(volverTab=false){if(ctrlLector)ctrlLector.abort();oidAct=0;load=false;document.getElementById("vis").style.display="none";document.getElementById("ncap").style.display="none";document.getElementById("top").style.display="none";document.getElementById("busc-box").style.display="block";document.getElementById("res").style.display="block";document.getElementById("cat-box").style.display="block";if(volverTab&&volverA==="t2")cat();}
+function cerrarLector(volverTab=false){document.getElementById("adb-dl-bar")?.remove();if(ctrlLector)ctrlLector.abort();oidAct=0;load=false;document.getElementById("vis").style.display="none";document.getElementById("ncap").style.display="none";document.getElementById("top").style.display="none";document.getElementById("busc-box").style.display="block";document.getElementById("res").style.display="block";document.getElementById("cat-box").style.display="block";if(volverTab&&volverA==="t2")cat();}
 async function cat(){const q=document.getElementById("qc").value.trim(),r=await fetch(`/api/catalogo?q=${encodeURIComponent(q)}&letra=${encodeURIComponent(letraCat)}`),d=await r.json();document.getElementById("abc").innerHTML="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l=>`<button class="btno" style="${letraCat===l?'background:#111;color:#FFF':''}" onclick="letraCat='${l}';document.getElementById('qc').value='';cat()">${l}</button>`).join("")+`<button class="btno" style="${letraCat===''?'background:#111;color:#FFF':''}" onclick="letraCat='';document.getElementById('qc').value='';cat()">Todas</button>`;const hid=document.getElementById("hid-ok")&&document.getElementById("hid-ok").checked;const mp=parseInt(document.getElementById("min-p")?.value||"1",10);document.getElementById("cat").innerHTML=d.obras.filter(o=>(!hid||!o.completado)&&o.paginas>=mp).map(o=>`<div style="border-bottom:1px solid #CCC;padding:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div><div style="font-family:sans-serif;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;font-weight:bold">${o.autor}</div><strong>${o.titulo}</strong> <span class="meta">(${o.paginas} págs · ${o.completado?"Leído ✓":"En curso"})</span></div><div><button class="btno" onclick="verCaps(${o.id})">+ Capítulos</button><button class="btno" onclick="abrirLector(${o.id},${o.ultimo},'t2')">Leer</button></div></div><div id="caps-${o.id}" style="display:none;padding:6px 0 4px 12px"></div></div>`).join("");}
 async function verCaps(oid){const box=document.getElementById("caps-"+oid);if(box.style.display==="block"){box.style.display="none";return;}const r=await fetch("/api/capitulos?oid="+oid),cs=await r.json();box.innerHTML=cs.length?cs.map(c=>`<div class="meta"><a href="#" onclick="abrirLector(${oid},${c.inicio},'t2');return false">↳ ${c.titulo}</a></div>`).join(""):"<div class='meta'>Obra de sección única.</div>";box.style.display="block";}
 async function contMP(){const r=await fetch("/api/marcapaginas"),m=await r.json();if(m.oid)abrirLector(m.oid,m.inicio,"t2");else alert("Sin marcapáginas.");}
@@ -251,6 +251,10 @@ async function expObra(fmt){
   window._expLock=true;
   const st=document.getElementById("lfin"),prev=st?st.textContent:"";
   if(st)st.textContent="Exportando "+fmt.toUpperCase()+"...";
+  {const vis=document.getElementById("vis");let bar=document.getElementById("adb-dl-bar");
+   if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.style.cssText="border:2px solid #111;background:#fffbe6;padding:10px;margin:0 0 12px;font-family:sans-serif;font-size:.9rem";vis.insertBefore(bar,vis.children[1]||null);}
+   bar.innerHTML="<b>Preparando "+(fmt==="print"?"PDF":fmt.toUpperCase())+"…</b> <span class='meta'>leyendo la obra completa de la biblioteca</span>";
+   bar.scrollIntoView({behavior:"smooth",block:"center"});}
   try{
     const qs="oid="+oid+"&frag="+frag+"&titulo="+encodeURIComponent(titVis);
     const d=await (await fetch("/api/exportar_obra?"+qs)).json();
@@ -260,10 +264,24 @@ async function expObra(fmt){
     const tit=String(m.titulo||titVis||("Obra_"+realId)),aut=String(m.autor||"Dominio Público"),idm=String(m.idioma||"—"),ann=m.anno?String(m.anno):"s.f.",letR=String(m.letra||"—"),lic=String(m.licencia||"CC0"),uso=String(m.uso_permitido||"integra"),cit=String(m.cita||aut+", «"+tit+"»");
     const slug=tit.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,55)||("obra_"+realId);
     const ex=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-    const dl=(b,n)=>{const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);};
+    const dl=(b,n)=>{
+      // 1) intento automático (Chrome); 2) aviso con botón real: Brave/Android bloquea en silencio las descargas lanzadas tras una espera
+      if(window._adbDlUrl)URL.revokeObjectURL(window._adbDlUrl);
+      const u=window._adbDlUrl=URL.createObjectURL(b);
+      try{const a=document.createElement("a");a.href=u;a.download=n;a.rel="noopener";document.body.appendChild(a);a.click();a.remove();}catch(e){}
+      const vis=document.getElementById("vis");let bar=document.getElementById("adb-dl-bar");
+      if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.style.cssText="border:2px solid #111;background:#fffbe6;padding:10px;margin:0 0 12px;font-family:sans-serif;font-size:.9rem";vis.insertBefore(bar,vis.children[1]||null);}
+      bar.innerHTML=`<b>Archivo listo:</b> ${ex(n)} (${Math.max(1,Math.round(b.size/1024))} KB)<br><span class="meta">Si no se ha descargado solo, pulsa:</span><br>`;
+      const a2=document.createElement("a");a2.href=u;a2.download=n;a2.className="btn";a2.style.cssText="display:inline-block;margin:6px 6px 0 0;text-decoration:none";a2.textContent="⬇ Descargar";bar.appendChild(a2);
+      try{const f=new File([b],n,{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]})){const sb=document.createElement("button");sb.type="button";sb.className="btno";sb.textContent="Compartir / Abrir con…";sb.onclick=()=>navigator.share({files:[f],title:n}).catch(()=>{});bar.appendChild(sb);}}catch(e){}
+      const cb=document.createElement("button");cb.type="button";cb.className="btno";cb.textContent="✕";cb.title="Cerrar";cb.onclick=()=>bar.remove();bar.appendChild(cb);
+      bar.scrollIntoView({behavior:"smooth",block:"center"});
+    };
     if(fmt==="md"){
-      const out=["# "+tit,"","- **Autor:** "+aut,"- **Año:** "+ann+" · **Idioma:** "+idm+" · **Letra:** "+letR+" (Obra #"+realId+")","- **Licencia:** "+lic+" (`"+uso+"`)","- **Párrafos:** "+ps.length+" (#"+ps[0].indice+"–#"+ps[ps.length-1].indice+")","- **Cita:** "+cit,"","---",""];
-      for(const f of ps)out.push(f.texto,"","> *#"+f.indice+" · SHA-256: `"+f.sha256+"`*","");
+      // Libro limpio, mismo criterio que el EPUB: ficha arriba, capítulos como encabezados, sin #folio ni SHA por párrafo
+      const capsMd=new Set(ps.map(f=>String(f.cap||"").trim()).filter(Boolean)).size>1;
+      const out=["# "+tit,"","*"+aut+(ann!=="s.f."?" · "+ann:"")+"*","","> "+cit,">","> "+lic,"","---",""];let capAnt=null;
+      for(const f of ps){const c=String(f.cap||"").trim();if(capsMd&&c&&c!==capAnt){out.push("## "+c,"");capAnt=c;}out.push(f.texto,"");}
       dl(new Blob([out.join("\n")],{type:"text/markdown;charset=utf-8"}),slug+".md");return;
     }
     // Capítulos a partir de cap_real (si la obra solo tiene uno, no se ponen encabezados)
@@ -279,6 +297,7 @@ async function expObra(fmt){
 @media print{@page{size:A4;margin:20mm 18mm 22mm}
 html,body{background:#fff!important;height:auto!important;overflow:visible!important;max-width:none!important;margin:0!important;padding:0!important}
 body>*:not(#adb-print){display:none!important}
+#adb-dl-bar{display:none!important}
 #adb-print{display:block!important;font-family:Georgia,"Times New Roman",serif;font-size:11.5pt;line-height:1.45;color:#000}
 #adb-print h1{font-size:22pt;text-align:center;margin:35mm 0 6mm;line-height:1.2;font-weight:normal}
 #adb-print .aut{text-align:center;font-size:13pt;font-style:italic;margin:0 0 4mm}
@@ -292,6 +311,7 @@ body>*:not(#adb-print){display:none!important}
       for(const f of ps){const c=String(f.cap||"").trim();if(conCaps&&c&&c!==capAnt){html+=`<h2>${ex(c)}</h2>`;capAnt=c;}html+=`<p>${ex(f.texto)}</p>`;}
       const box=document.createElement("div");box.id="adb-print";box.lang=lang;box.innerHTML=html;document.body.appendChild(box);
       const titOrig=document.title;document.title=tit+" — "+aut;setTimeout(()=>{document.title=titOrig;},60000);
+      {const bar=document.getElementById("adb-dl-bar");if(bar)bar.innerHTML="<b>Libro listo para imprimir.</b> <span class='meta'>En el diálogo elige «Guardar como PDF».</span> <button type='button' class='btno' onclick='window.print()'>Volver a abrir</button> <button type='button' class='btno' onclick='this.parentNode.remove()'>✕</button>";}
       setTimeout(()=>window.print(),200);return;
     }
     if(fmt==="epub"){
@@ -327,6 +347,7 @@ body>*:not(#adb-print){display:none!important}
       const cSz=cs.reduce((s,a)=>s+a.length,0),eo=new Uint8Array(22),ev=new DataView(eo.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,fs.length,true);ev.setUint16(10,fs.length,true);ev.setUint32(12,cSz,true);ev.setUint32(16,off,true);
       dl(new Blob([...ls,...cs,eo],{type:"application/epub+zip"}),slug+".epub");
     }
+  }catch(e){alert("No se pudo exportar ("+fmt.toUpperCase()+"): "+(e&&e.message||e));
   }finally{if(st)st.textContent=prev;setTimeout(()=>{window._expLock=false;},800);}
 }
 </script>
