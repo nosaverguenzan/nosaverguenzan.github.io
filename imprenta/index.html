@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=82"></script>
+<script src="/assets/js/imprenta_bridge.js?v=83"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -258,7 +258,7 @@ async function expObra(fmt){
   try{
     const qs="oid="+oid+"&frag="+frag+"&titulo="+encodeURIComponent(titVis);
     const d=await (await fetch("/api/exportar_obra?"+qs)).json();
-    const ps=d.fragmentos||[],m=d.meta||{};
+    const ps=d.fragmentos||[],m=d.meta||{};const ficha=Array.isArray(m.ficha)?m.ficha:null;
     if(!ps.length){alert("No se encontraron párrafos para esta obra.");return;}
     const realId=m.id||oid;
     const tit=String(m.titulo||titVis||("Obra_"+realId)),aut=String(m.autor||"Dominio Público"),idm=String(m.idioma||"—"),ann=m.anno?String(m.anno):"s.f.",letR=String(m.letra||"—"),lic=String(m.licencia||"CC0"),uso=String(m.uso_permitido||"integra"),cit=String(m.cita||aut+", «"+tit+"»");
@@ -277,7 +277,7 @@ async function expObra(fmt){
     if(fmt==="md"){
       // Libro limpio, mismo criterio que el EPUB: ficha arriba, capítulos como encabezados, sin #folio ni SHA por párrafo
       const capsMd=new Set(ps.map(f=>String(f.cap||"").trim()).filter(Boolean)).size>1;
-      const out=["# "+tit,"","*"+aut+(ann!=="s.f."?" · "+ann:"")+"*","","> "+cit,">","> "+lic,"","---",""];let capAnt=null;
+      const out=["# "+tit,""];if(!ficha)out.push("*"+aut+(ann!=="s.f."?" · "+ann:"")+"*","");if(ficha){for(const [k,v] of ficha)out.push("**"+k+":** "+v+"  ");out.push("",">"+" "+lic,"","---","");}else out.push("> "+cit,">","> "+lic,"","---","");let capAnt=null;
       for(const f of ps){const c=String(f.cap||"").trim();if(capsMd&&c&&c!==capAnt){out.push("## "+c,"");capAnt=c;}out.push(f.texto,"");}
       dl(new Blob([out.join("\n")],{type:"text/markdown;charset=utf-8"}),slug+".md");return;
     }
@@ -299,12 +299,14 @@ body>*:not(#adb-print){display:none!important}
 #adb-print h1{font-size:22pt;text-align:center;margin:35mm 0 6mm;line-height:1.2;font-weight:normal}
 #adb-print .aut{text-align:center;font-size:13pt;font-style:italic;margin:0 0 4mm}
 #adb-print .ficha{font-size:8.5pt;color:#333;text-align:center;margin:12mm 8mm 0;break-after:page;page-break-after:always}
+#adb-print .ficha.noticia{font-size:10pt;text-align:left;margin:6mm 0 8mm;break-after:auto;page-break-after:auto;border-top:1px solid #000;border-bottom:1px solid #000;padding:3mm 0}
+#adb-print .noticia-h1{margin-top:5mm!important;font-size:18pt!important}
 #adb-print h2{font-size:14pt;font-weight:normal;margin:10mm 0 5mm;break-after:avoid;page-break-after:avoid}
 #adb-print p{margin:0;text-indent:1.4em;text-align:justify;hyphens:auto;orphans:3;widows:3}
 #adb-print h2+p{text-indent:0}}`;
         document.head.appendChild(css);
       }
-      let html=`<h1>${ex(tit)}</h1><div class="aut">${ex(aut)}${ann!=="s.f."?" · "+ex(ann):""}</div><div class="ficha">${ex(cit)}<br>${ex(lic)}</div>`,capAnt=null;
+      let html=`<h1${ficha?' class="noticia-h1"':""}>${ex(tit)}</h1>${ficha?"":`<div class="aut">${ex(aut)}${ann!=="s.f."?" · "+ex(ann):""}</div>`}<div class="ficha${ficha?" noticia":""}">${ficha?ficha.map(([k,v])=>`<b>${ex(k)}:</b> ${ex(v)}`).join("<br>")+"<br><br>"+ex(lic):ex(cit)+"<br>"+ex(lic)}</div>`,capAnt=null;
       for(const f of ps){const c=String(f.cap||"").trim();if(conCaps&&c&&c!==capAnt){html+=`<h2>${ex(c)}</h2>`;capAnt=c;}html+=`<p>${ex(f.texto)}</p>`;}
       const box=document.createElement("div");box.id="adb-print";box.lang=lang;box.innerHTML=html;document.body.appendChild(box);
       const titOrig=document.title;document.title=tit+" — "+aut;setTimeout(()=>{document.title=titOrig;},60000);
@@ -326,7 +328,7 @@ body>*:not(#adb-print){display:none!important}
       const css="body{font-family:serif;line-height:1.5;margin:0 4%}h1{text-align:center;margin:2em 0 .3em}p.aut{text-align:center;font-style:italic;text-indent:0}.f{font-size:.8em;color:#444;text-align:center;margin:1.5em 0 2.5em}h2{margin:1.5em 0 1em}p{margin:0;text-indent:1.3em;text-align:justify}h2+p{text-indent:0}";
       const xhtml=(titulo,cuerpo)=>`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="${NS_XH}" xmlns:epub="${NS_OPS}" xml:lang="${lang}" lang="${lang}"><head><meta charset="utf-8"/><title>${X(titulo)}</title><link rel="stylesheet" type="text/css" href="estilo.css"/></head><body>${cuerpo}</body></html>`;
       const archivos=partes.map((pt,i)=>{
-        let cuerpo=i===0?`<h1>${X(tit)}</h1><p class="aut">${X(aut)}${ann!=="s.f."?" · "+X(ann):""}</p><div class="f">${X(cit)}<br/>${X(lic)}</div>`:"";
+        let cuerpo=i===0?`<h1>${X(tit)}</h1>${ficha?"":`<p class="aut">${X(aut)}${ann!=="s.f."?" · "+X(ann):""}</p>`}<div class="f">${ficha?ficha.map(([k,v])=>`<b>${X(k)}:</b> ${X(v)}`).join("<br/>")+"<br/><br/>"+X(lic):X(cit)+"<br/>"+X(lic)}</div>`:"";
         if(conCaps&&pt.toc&&pt.cap)cuerpo+=`<h2 id="c${i+1}">${X(pt.cap)}</h2>`;
         cuerpo+=pt.ps.map(f=>`<p>${X(f.texto)}</p>`).join("\n");
         return {n:"parte"+String(i+1).padStart(3,"0")+".xhtml",tit:pt.cap||tit,toc:pt.toc,d:xhtml(pt.cap||tit,cuerpo)};

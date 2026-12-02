@@ -61,7 +61,7 @@ def descubrir_feed(htm, base):
 
 
 class _Texto(html.parser.HTMLParser):
-    BLOQUES = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "tr"}
+    BLOQUES = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "tr", "td", "th", "dt", "dd", "dl", "table", "ul", "ol", "section", "article"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
