@@ -14,7 +14,7 @@ A diferencia de la versión preliminar de pruebas (retirada por incluir compilac
 
 Para evitar que el uso de la biblioteca quedara restringido a usuarios avanzados de consola, hemos desarrollado y compilado una **aplicación nativa para Android (`app-debug.apk`, 36 MB)** que integra en su interior el motor completo de búsqueda, catálogo e imprenta mediante un servidor local aislado (`127.0.0.1:8080`).
 
-* **En teléfonos Android (sin Termux ni configuración técnica):** basta con instalar el archivo `.apk`, abrir **VI. Ajustes > Importar cartucho (`.sqlite` / `.sqlite.gz`)** y seleccionar el cartucho descargado desde el gestor de archivos del teléfono. La app lo importa a su almacenamiento privado, lo activa automáticamente y funciona al 100 % en modo avión.
+* **En teléfonos Android (sin Termux ni configuración técnica):** basta con instalar el archivo `.apk`, abrir **VI. Ajustes > Importar cartucho (`.sqlite` / `.sqlite.gz`)** y seleccionar el cartucho descargado desde el gestor de archivos del teléfono. La app lo importa a su almacenamiento privado, lo activa automáticamente, incorpora auto-recuperación del motor visual al volver desde segundo plano y funciona al 100 % en modo avión.
 * **En ordenadores de sobremesa (Windows, Apple/macOS y Linux):** el paquete `.zip` incluye lanzadores directos (`Arrancar_Windows.bat`, `Arrancar_macOS.command` y `arrancar_linux_termux.sh`) que descomprimen automáticamente cualquier cartucho `.sqlite.gz` colocado en `cartuchos/`, levantan el servidor local y abren la interfaz en el navegador predeterminado.
 
 ## Qué incorpora esta versión estable v1.0
