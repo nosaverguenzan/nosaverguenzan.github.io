@@ -375,27 +375,23 @@
                 if(frag>=ini && frag<sig){idx=i;break;}
             }
         }
-        if(idx===-1 && titQ){
-            idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase()===titQ);
-        }
-        if(idx===-1 && oid>0){
-            idx=cg.findIndex(x=>Number(x.id)===oid);
-        }
+        if(idx===-1 && titQ)idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase()===titQ);
+        if(idx===-1 && oid>0)idx=cg.findIndex(x=>Number(x.id)===oid);
         if(idx===-1)return jr({ok:false});
         const m=cg[idx];
         const fIni=Number(m.inicio)||1;
-        const fFin=(idx+1<cg.length)?(Number(cg[idx+1].inicio)-1):99999999;
+        const fFin=(idx+1<cg.length)?(Number(cg[idx+1].inicio)-1):60000;
         const bIni=Math.max(1,Math.ceil(fIni/15000));
-        const bFin=Math.min(4,Math.max(bIni,Math.ceil((fFin===99999999?60000:fFin)/15000)));
+        const bFin=Math.min(4,Math.max(bIni,Math.ceil(fFin/15000)));
         const frags=[];
         for(let k=bIni;k<=bFin;k++){
             const db=await getBloqueDb(k);if(!db)break;
-            const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id BETWEEN "+fIni+" AND "+fFin+" ORDER BY id");
-            while(stF.step()){
-                const x=stF.getAsObject();
-                frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});
+            const res=db.exec("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id>="+fIni+" AND id<="+fFin+" ORDER BY id");
+            if(res&&res.length&&res[0].values){
+                for(const row of res[0].values){
+                    frags.push({indice:Number(row[1]||row[0]),cap:String(row[4]||""),texto:String(row[2]||""),sha256:String(row[3]||"")});
+                }
             }
-            stF.free();
         }
         return jr({ok:true,meta:m,fragmentos:frags});
     }
