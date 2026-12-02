@@ -2,7 +2,7 @@
 title: "Versión estable v1.0 de «The Anarchist Database»: app nativa para Android (.apk), lanzadores para Windows, macOS y Linux, y biblioteca verificada sin nube"
 date: 2026-12-02 06:00:00 +0100
 tipo: "Noticia"
-description: "Publicada la versión estable v1.0 bajo Dominio Público (CC0). Incluye aplicación nativa instalable para Android (.apk), lanzadores de doble clic para Windows, Apple (macOS) y Linux, y el cartucho maestro verificado de 740 obras libres con sello SHA-256."
+description: "Publicada la versión estable v1.0 bajo Dominio Público (CC0). Incluye aplicación nativa instalable para Android (.apk), lanzadores de doble clic para Windows, Apple (macOS) y Linux, código fuente abierto en GitHub y el cartucho maestro verificado de 740 obras libres."
 ia: true
 ---
 
@@ -20,6 +20,7 @@ Para evitar que el uso de la biblioteca quedara restringido a usuarios avanzados
 ## Qué incorpora esta versión estable v1.0
 
 * **Cartucho Filosófico Limpio v1.0 (`740` obras verificadas):** Corpus auditado obra a obra en Dominio Público o licencias Creative Commons, estructurado en **5.022 capítulos reales** y **54.112 párrafos íntegros** sin cortes de palabras, con metadatos completos (autor, título, capítulo, idioma, año, licencia, atribución y huella `SHA-256` por párrafo). Ocupa **50,5 MB comprimido** (`161 MB` descomprimido).
+* **Arquitectura de cerebros compartidos:** Las bases de datos `.sqlite` / `.sqlite.gz` constituyen una capa de datos abierta y transversal reutilizable por la app móvil, el cliente de escritorio y las herramientas web sin depender de un único formato cerrado.
 * **Consultor booleano FTS5 sin sesgos algorítmicos:** Búsqueda booleana instantánea (`AND`, `OR`, `NOT`, frases exactas) con orden aleatorio para evitar sesgos de visibilidad, filtro por idioma y verificación criptográfica `SHA-256` en tiempo real de cada resultado.
 * **Índice alfabético, lectura por capítulos e imprenta:** Navegación por autores y obras con seguimiento de lectura y exportación completa lista para leer o imprimir.
 * **Hemeroteca RSS sin relleno multimedia y motor de cálculo entero:** Sincronizador paralelo de medios y archivos libertarios sin publicidad ni duplicados, junto al simulador ejecutivo de la tríada institucional (`TOKEN_ECONOMY = 0`).
@@ -31,11 +32,18 @@ Para evitar que el uso de la biblioteca quedara restringido a usuarios avanzados
 * **Apple / macOS (11 Big Sur o superior):** Python 3.9+ (incluido con Xcode Command Line Tools o `brew install python`) y ~220 MB libres. Doble clic en `Arrancar_macOS.command` (la primera vez: clic derecho > *Abrir*).
 * **Linux / Android Termux:** Python 3.9+ con soporte estándar `sqlite3` (FTS5) y ~220 MB libres. Ejecutar `bash arrancar_linux_termux.sh`.
 
-## Descargas y verificación criptográfica (Dominio Público CC0)
+## Repositorios públicos en GitHub (código abierto y compilación verificable)
 
-Todo el código fuente, los manifiestos legibles por máquinas (`llms.txt`) y los scripts de compilación se entregan al **Dominio Público (CC0 1.0)** sin reserva de derechos.
+Todo el código fuente, los flujos automáticos de compilación (*GitHub Actions*), los manifiestos legibles por máquinas (`llms.txt`) y las especificaciones técnicas están alojados en abierto bajo **Dominio Público (CC0 1.0)** en nuestros dos repositorios oficiales de GitHub:
 
-* **[Descargar Aplicación Nativa para Android (`app-debug.apk`, 36 MB)](https://github.com)**
+* **Repositorio de la Aplicación Nativa Android (`.apk`), motor Python (`app_offline.py`) y Releases oficiales:**
+  [`://github.com`](https://://github.com) — Contiene el código fuente Java/Android, el servidor local Python embebido, el workflow de compilación automática del `.apk` y la sección de [**Releases `v1.0`**](https://://github.com/releases/tag/v1.0) con los cartuchos y huellas `SHA256SUMS.txt`.
+* **Repositorio de la Web, La Imprenta, el Tratado y los manifiestos del ecosistema:**
+  [`://github.com`](https://://github.com) — Contiene el código fuente de este sitio (`nosaverguenzan.org`), el paquete multiplataforma de escritorio (`descargas/the-anarchist-database-v1.0.zip`), los manifiestos `llms.txt` / `CLAUDE.md` y el motor de publicación estática.
+
+## Descargas directas y verificación criptográfica (CC0)
+
+* **[Descargar Aplicación Nativa para Android (`app-debug.apk`, 36 MB)](https://://github.com/releases/download/v1.0/app-debug.apk)**
 * **[Descargar Paquete Multiplataforma para Windows, macOS, Linux y Termux (`the-anarchist-database-v1.0.zip`)](/descargas/the-anarchist-database-v1.0.zip)**
-* **[Descargar Cartucho Filosófico Limpio v1.0 (`cerebro_filosofico_limpio.sqlite.gz`, 50,5 MB)](https://github.com)**
-* **[Verificar huellas criptográficas (`SHA256SUMS.txt`) y auditar código fuente en GitHub Releases `v1.0`](https://github.com)**
+* **[Descargar Cartucho Filosófico Limpio v1.0 (`cerebro_filosofico_limpio.sqlite.gz`, 50,5 MB)](https://://github.com/releases/download/v1.0/cerebro_filosofico_limpio.sqlite.gz)**
+* **[Verificar huellas criptográficas (`SHA256SUMS.txt`) en GitHub Releases `v1.0`](https://://github.com/releases/tag/v1.0)**
