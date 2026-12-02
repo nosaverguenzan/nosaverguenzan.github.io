@@ -270,7 +270,7 @@ async function expObra(fmt){
       if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.style.cssText="border:2px solid #111;background:#fffbe6;padding:10px;margin:0 0 12px;font-family:sans-serif;font-size:.9rem";vis.insertBefore(bar,vis.children[1]||null);}
       bar.innerHTML=`<b>Listo:</b> ${ex(n)} <span class="meta">(${Math.max(1,Math.round(b.size/1024))} KB)</span><br>`;
       const bt=document.createElement("button");bt.type="button";bt.className="btn";bt.style.cssText="margin:8px 6px 0 0;font-size:1rem;padding:10px 16px";bt.textContent="⬇ Descargar "+(n.split(".").pop()||"").toUpperCase();
-      bt.onclick=async()=>{const w=window.open("about:blank","_blank");const ok=await listo;if(w&&ok){w.location.href="/imprenta/descarga.html#"+encodeURIComponent(id);}else{if(w)w.close();const a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();}};
+      bt.onclick=async()=>{const w=window.open("about:blank","_blank");const ok=await listo;if(w&&ok){w.location.replace("/imprenta/descarga.html#"+encodeURIComponent(id));}else{if(w)w.close();const a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();}};
       bar.appendChild(bt);
       const a2=document.createElement("a");a2.href=u;a2.download=n;a2.className="btno";a2.style.cssText="display:inline-block;margin:8px 6px 0 0;text-decoration:none";a2.textContent="Descarga directa";bar.appendChild(a2);
       const cb=document.createElement("button");cb.type="button";cb.className="btno";cb.textContent="✕";cb.title="Cerrar";cb.onclick=()=>bar.remove();bar.appendChild(cb);

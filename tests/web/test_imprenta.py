@@ -78,6 +78,9 @@ def _descargar(contexto, pg, fmt):
     pop = pestaña.value
     with pop.expect_download(timeout=30000) as d:
         pass
+    # la pestaña de descarga confirma y no se sale de la pantalla del móvil, aunque el nombre sea largo
+    pop.wait_for_function("document.getElementById('m').innerText.includes('Descarga lanzada')", timeout=10000)
+    assert pop.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"), "la pestaña de descarga se sale por la derecha"
     return d.value.suggested_filename, open(d.value.path(), "rb").read()
 
 
@@ -137,9 +140,8 @@ def test_hemeroteca_sin_proxies(contexto, imprenta):
     assert medios == sorted(medios), medios
     assert buscar(imprenta, "inquilinas") >= 1
     imprenta.locator("#res .cita").first.locator("button:has-text('Leer obra entera')").click()
-    esperar_parrafos(imprenta, 1)
-    lectura = imprenta.inner_text("#ltxt")
-    assert "Medio" in lectura and "Fecha" in lectura   # ficha de la noticia
+    # ficha de la noticia (Medio, Noticia, Fecha…) encabezando la lectura
+    imprenta.wait_for_function("/Medio/.test(document.querySelector('#ltxt').innerText) && /Fecha/.test(document.querySelector('#ltxt').innerText)", timeout=20000)
 
 
 def test_importar_cartucho(imprenta):
