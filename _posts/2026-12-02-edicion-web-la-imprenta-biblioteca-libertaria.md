@@ -6,7 +6,7 @@ description: "Ya está disponible la versión online de La Imprenta en nosavergu
 ia: true
 ---
 
-Desde **Ustedes NOS AVERGÜENZAN** ponemos a circular en abierto la **edición web de [La Imprenta](https://nosaverguenzan.org)**, una biblioteca libertaria y hemeroteca de contrainformación pensada para leer, investigar y compartir directamente desde cualquier navegador, sin pedirle permiso ni datos a nadie. Todo el archivo funciona en tu propia pantalla, sin servidores que vigilen lo que lees, sin registros y sin muros de pago.
+Desde **Ustedes NOS AVERGÜENZAN** ponemos a circular en abierto la **edición web de [La Imprenta](/imprenta/)**, una biblioteca libertaria y hemeroteca de contrainformación pensada para leer, investigar y compartir directamente desde cualquier navegador, sin pedirle permiso ni datos a nadie. Todo el archivo funciona en tu propia pantalla, sin servidores que vigilen lo que lees, sin registros y sin muros de pago.
 
 Frente al secuestro editorial, la censura algorítmica y el olvido digital, **La Imprenta** devuelve las herramientas de difusión a manos de quien lee y agita:
 
@@ -17,4 +17,4 @@ Frente al secuestro editorial, la censura algorítmica y el olvido digital, **La
 
 El conocimiento no tiene dueño ni la memoria necesita guardianes.
 
-**Entra, lee, busca y descarga ahora en [nosaverguenzan.org/imprenta](https://nosaverguenzan.org).**
+**Entra, lee, busca y descarga ahora en [nosaverguenzan.org/imprenta](/imprenta/).**
