@@ -464,7 +464,7 @@
                 regLectura(prevOid||oid,lastId,lastFin);
                 return jr({titulo:o?o.titulo:(fTit||"Lectura de corpus"),autor:o?o.autor:(fAut||"Corpus CC0"),fragmentos:frags});
             }
-        }
+        }}
         const ltAct=(window._adbLetraCat||"").trim().toUpperCase();
         const sigOb=cg.find(x=>Number(x.id)>oid&&(!ltAct||String(x.letra||"").toUpperCase()===ltAct));
         if(sigOb){
