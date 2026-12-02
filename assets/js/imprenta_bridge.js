@@ -270,7 +270,7 @@
 
     if(isRssCart()){
       const arts=ga();arts.forEach((a,i)=>{a.id=i+1;});
-      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
+      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase();window._adbLetraCat=lt,q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       let res=arts.filter(a=>!isObraLeida(a.id));
       if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
       if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
@@ -360,7 +360,7 @@
       let res=all.filter(o=>{const k=normTxt(o.autor+"|"+o.titulo);if(seenO.has(k))return false;seenO.add(k);return true;}).map(o=>{const st=prog[String(o.id)]||{};return {id:o.id,autor:o.autor,titulo:o.titulo,paginas:o.paginas,completado:Boolean(st.completado),ultimo:Number(st.ultimo||o.inicio)};});
       if(lt)res=res.filter(o=>matchLetra(o.autor,lt));
       if(q)res=res.filter(o=>matchBool(o.autor+" "+o.titulo,q));
-      return jr({obras:res.slice(0,300)});
+      return jr({obras:res.slice(0,1000)});
     }
     if(p==="/api/capitulos"){
       const oid=Number(u.searchParams.get("obra_id")||0),cg=await getCatGlobal(),ob=cg.find(x=>Number(x.id)===oid),db=await getBloqueDb(ob?ob.bloque:1);
@@ -442,7 +442,7 @@
       if(window._adbBiblioCompletada&&ini>1)return jr({fragmentos:[]});
       window._adbBiblioCompletada=false;
       const cg=await getCatGlobal(),obMeta=cg.find(x=>Number(x.id)===oid||(ini>1&&Number(x.inicio)===ini));
-      let startId=(ini<=1&&obMeta)?Number(obMeta.inicio):(ini>0?ini:(oid>0?oid:1));
+      let startId=(ini<=1&&obMeta)?Number(obMeta.inicio):(ini>0?ini:(obMeta?Number(obMeta.inicio):1));
       let bNum=Math.max(1,Math.ceil(startId/15000)),db=await getBloqueDb(bNum);
       if(!db&&ini>1){
         const db1=await getBloqueDb(1),prog=gp().obras||{};let nextUnreadId=null;
@@ -452,7 +452,7 @@
       }
       if(db){
         const stO=db.prepare("SELECT rowid as id,* FROM obras WHERE rowid=?");stO.bind([oid]);const o=stO.step()?normObra(stO.getAsObject()):null;stO.free();
-        const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,autor_real,titulo_real,obra_id_real,frag_fin_obra FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id");stF.bind([startId,startId+44]);
+        const rowsAll=[];const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,autor_real,titulo_real,obra_id_real,frag_fin_obra FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id");stF.bind([startId,startId+44]);while(stF.step())rowsAll.push(stF.getAsObject());stF.free();if(Math.ceil((startId+44)/15000)>bNum){const dbNext=await getBloqueDb(bNum+1);if(dbNext){const stN=dbNext.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,autor_real,titulo_real,obra_id_real,frag_fin_obra FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id");stN.bind([startId,startId+44]);while(stN.step())rowsAll.push(stN.getAsObject());stN.free();}}for(const r of rowsAll){
         const frags=[];let fAut=null,fTit=null,prevOid=o?o.id:null,lastId=startId,lastFin=o?o.frag_fin:0;
         while(stF.step()){
           const r=stF.getAsObject();if(!fAut&&r.autor_real)fAut=r.autor_real;if(!fTit&&r.titulo_real)fTit=r.titulo_real;
