@@ -546,7 +546,7 @@
       const lt=(u.searchParams.get("letra")||"").trim().toUpperCase();window._adbLetraCat=lt,q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       let res=arts.filter(a=>!isObraLeida(a.id));
       // Índice de noticias: letra del TÍTULO de la noticia (por defecto) o del MEDIO; se ignoran signos iniciales (¿ ¡ « ")
-      const ordRss=u.searchParams.get("orden")==="medio"?"medio":"noticia";
+      const ordRss=["medio","fecha"].includes(u.searchParams.get("orden"))?u.searchParams.get("orden"):"noticia";
       const letraDe=t=>{const k=normStr(t).replace(/^[^A-Z0-9]+/,"");return /^[A-Z]/.test(k)?k[0]:"#";};
       res.forEach(a=>{a._tit=fichaNoticia(a).titulo;a._clv=ordRss==="medio"?String(a.medio||""):a._tit;});
       if(lt)res=res.filter(a=>letraDe(a._clv)===lt);
@@ -566,9 +566,10 @@
     }
     if(p==="/api/catalogo"){window._adbRssState=null;
       const cmp=(x,y)=>String(x).localeCompare(String(y),"es",{sensitivity:"base",ignorePunctuation:true});
+      // A–Z por título (por defecto, como el índice de libros), por medio (y dentro, más nuevas primero) o por fecha
       if(ordRss==="medio")res.sort((x,y)=>cmp(x.medio,y.medio)||(Number(y.ts)||0)-(Number(x.ts)||0));
-      else if(lt)res.sort((x,y)=>cmp(x._tit,y._tit));
-      else res.sort((x,y)=>(Number(y.ts)||0)-(Number(x.ts)||0));
+      else if(ordRss==="fecha")res.sort((x,y)=>(Number(y.ts)||0)-(Number(x.ts)||0));
+      else res.sort((x,y)=>cmp(x._tit.replace(/^[^\p{L}\p{N}]+/u,""),y._tit.replace(/^[^\p{L}\p{N}]+/u,"")));
       return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:ordRss==="medio"?String(a.medio||"")+(fStr?" · "+fStr:""):(fStr?fStr+" · ":"")+a.medio,titulo:a._tit,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
       if(p==="/api/buscar"){
         if(isRssCart()){
