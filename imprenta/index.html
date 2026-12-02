@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=44"></script>
+<script src="/assets/js/imprenta_bridge.js?v=45"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -88,6 +88,7 @@ async function abrirHemerotecaRss(){
   const opt=sel&&Array.from(sel.options).find(o=>o.value.toLowerCase().includes("rss"));
   const target=opt?opt.value:"rss_feed.sqlite (Hemeroteca RSS Local)";
   await fetch("/api/cambiar_cartucho?c="+encodeURIComponent(target),{method:"POST"});
+  sessionStorage.setItem("adb_keep_cart","1");
   sessionStorage.setItem("tabAct","t2");
   location.reload();
 }
