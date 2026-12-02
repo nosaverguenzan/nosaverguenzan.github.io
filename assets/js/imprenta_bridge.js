@@ -137,12 +137,15 @@
     if(bNum>maxBloque)return null;
     if(blockCache.has(bNum)){const d=blockCache.get(bNum);blockCache.delete(bNum);blockCache.set(bNum,d);return d;}
     const pad=String(bNum).padStart(3,"0");
-    const url=bNum===1?"/assets/db/bloque_001.sqlite?v=41":("/assets/db/bloques_adb/bloque_"+pad+".sqlite.gz?v=41");
+    // Se detecta la capacidad, no la marca del navegador: con DecompressionStream (navegadores desde 2023) se baja el
+    // bloque comprimido (el 1 pasa de 31 MB a 7,8 MB); sin ella, el bloque 1 sin comprimir, como plan B.
+    const gzOk="DecompressionStream" in window;
+    const url=(bNum===1&&!gzOk)?"/assets/db/bloque_001.sqlite?v=41":("/assets/db/bloques_adb/bloque_"+pad+".sqlite.gz?v=41");
     try{
       const r=await _f(url);
       if(!r.ok){if(r.status===404)maxBloque=Math.min(maxBloque,bNum-1);return null;}
       let buf=await r.arrayBuffer();
-      if(bNum>1&&"DecompressionStream" in window)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      if(url.includes(".gz")&&gzOk)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
       const SQL=await getSqlMod();
       const db=new SQL.Database(new Uint8Array(buf));
       if(blockCache.size>=3){const oldest=blockCache.keys().next().value;blockCache.get(oldest)?.close();blockCache.delete(oldest);}
@@ -208,33 +211,6 @@
       document.head.appendChild(st);
     }
 
-    window._adbPintarPieBus=()=>{
-      const box=document.getElementById("res");if(!box)return;
-      let pie=document.getElementById("adb-more-bus");
-      const quedan=Array.isArray(window._adbBloquesQueue)?window._adbBloquesQueue.length:0;
-      if(!quedan){if(pie)pie.remove();return;}
-      if(!pie){
-        pie=document.createElement("button");pie.id="adb-more-bus";pie.type="button";pie.className="btno";
-        pie.style.cssText="display:block;width:100%;margin:14px 0;padding:10px;font-weight:bold";
-        pie.onclick=async()=>{
-          pie.disabled=true;pie.textContent="Consultando siguiente bloque verificado...";
-          try{
-            const r=await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+(window._adbColaBusqueda?.length||20));
-            const arr=await r.json();
-            if(Array.isArray(arr)&&arr.length){
-              const base=box.querySelectorAll(".cita").length;
-              arr.forEach((c,idx)=>{
-                const d=document.createElement("div");d.className="cita";
-                d.innerHTML='<div class="meta"><strong>'+c.autor+'</strong></div><h3>'+(base+idx+1)+'. '+c.obra+'</h3><div class="meta">'+c.fuente+' · '+c.capitulo+' · '+c.pagina+' · SHA-256: '+c.sha256+'</div><p>'+c.texto+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.cap_inicio+')">Ir al capítulo</button><button type="button" class="btno" onclick="abrirLector('+c.obra_id+','+c.obra_inicio+')">Leer obra entera</button></div>';
-                box.insertBefore(d,pie);
-              });
-            }
-          }finally{pie.disabled=false;window._adbPintarPieBus();}
-        };
-        box.appendChild(pie);
-      }
-      pie.textContent="↓ Cargar siguientes 20 ("+quedan+" tomos más · "+(window._adbHilosActivos||2)+" hilos RAM activos)";
-    };
   });
 
   // ===== Motor RSS v77: proxies corregidos, paginación, autodetección, ventana de 30 días =====
@@ -419,31 +395,6 @@
     const caidasSrv=srv.est?srv.est.fuentes.filter(f=>!f.ok).map(f=>f.nombre):[];
     return {ok:true,nuevos:nSrv+nuevos.length,nuevos_servidor:nSrv,nuevos_propias:nuevos.length,propias:feeds.length,total:vivos.length,servidor:srv.hem?{generado:srv.hem.generado,total:srv.hem.total}:null,fuentes_sin_respuesta:[...caidasSrv,...fallidas]};
   }
-  const calcMaxWorkers=()=>{
-    const ramGb=Number(navigator.deviceMemory||4);
-    const cores=Number(navigator.hardwareConcurrency||4);
-    const byRam=ramGb<=2?2:(ramGb<=4?4:(ramGb<=6?6:8));
-    return Math.max(2,Math.min(byRam,cores));
-  };
-  let workerPool=null,wSeq=0;
-  const wPending=new Map();
-  const getWorkerPool=()=>{
-    if(workerPool)return workerPool;
-    const n=calcMaxWorkers();
-    workerPool=Array.from({length:n},()=>{
-      const wk=new Worker("/assets/js/imprenta_worker.js?v=41");
-      wk.onmessage=ev=>{const cb=wPending.get(ev.data.id);if(cb){wPending.delete(ev.data.id);cb(ev.data);}};
-      wk.onerror=()=>{};
-      return wk;
-    });
-    return workerPool;
-  };
-  const queryBloqueWorker=(wk,bNum,q)=>new Promise(res=>{
-    const id=++wSeq;
-    const tm=setTimeout(()=>{if(wPending.has(id)){wPending.delete(id);res({items:[],notFound:false});}},12000);
-    wPending.set(id,data=>{clearTimeout(tm);res(data);});
-    wk.postMessage({id,bNum,q});
-  });
   window.fetch=async function(inp,ini){
     const us=typeof inp==="string"?inp:inp.url;
     if(!us.startsWith("/api/"))return _f(inp,ini);
@@ -501,7 +452,7 @@
         if(customDbs[cname])customDbs[cname].close();
         customDbs[cname]=db;delete catCustom[cname];
         if(!CARTS.includes(cname))CARTS.push(cname);
-        setCart(cname);window._adbColaBusqueda=null;window._adbBloquesQueue=null;
+        setCart(cname);window._adbColaBusqueda=null;
         const n=(await getCat()).length;
         return jr({ok:true,archivo:cname,obras:n});
       }catch(e){return new Response(JSON.stringify({ok:false,error:String(e&&e.message||e)}),{status:400,headers:{"Content-Type":"application/json"}});}
@@ -588,70 +539,7 @@
             window._adbColaBusqueda=null;
             return jr(hits.slice(offR,offR+180));
         }
-      const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
-      const reqKey=q+"|"+off;
-      if(window._adbBusInFlight&&window._adbBusInFlightKey===reqKey)return jr(await window._adbBusInFlight);
-      const runSearch=async()=>{
-        const out=[],myReqId=(window._adbBusSeq=(window._adbBusSeq||0)+1);
-        const cgAll=await getCatGlobal(),maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130,limB=Math.min(maxBloque,maxEst);
-        if(off===0||!Array.isArray(window._adbBloquesQueue)||window._adbUltimaQ!==q){
-          const rem=[];for(let k=2;k<=limB;k++)rem.push(k);
-          for(let i=rem.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rem[i],rem[j]]=[rem[j],rem[i]];}
-          window._adbBloquesQueue=[1,...rem];
-          window._adbSeenObras=new Set();
-          window._adbColaBusqueda=[];
-          window._adbUltimaQ=q;
-        }
-        const extraPool=[];
-        if(customDbs.hasOwnProperty(getCart())){
-          if(off===0){
-            const db=await getBloqueDb(1);
-            if(db){
-              const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal");
-              while(st.step()){
-                const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
-                const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
-                const arch=String(r.archivo_origen||"");
-                if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
-                  out.push({id:Number(r.id||1),autor:String(r.autor_real||"Local"),obra:String(r.titulo_real||arch),fuente:arch,capitulo:String(r.cap_real||"Sección"),pagina:"Pág. 1",texto:txt.slice(0,700),sha256:r.sha256_fragmento||"0".repeat(64),obra_id:oid,cap_inicio:Number(r.id||1),tiene_cap:true,obra_inicio:Number(r.id_ini_obra||1)});
-                  if(out.length>=20)break;
-                }
-              }
-              st.free();
-            }
-          }
-          window._adbBloquesQueue=[];
-        }else{
-          const pool=getWorkerPool(),nHilos=pool.length;
-          let rondas=0;
-          while(window._adbBloquesQueue.length>0&&out.length<20&&(rondas<3||out.length===0)){
-            if(window._adbBusSeq!==myReqId)return [];
-            rondas++;
-            const lote=window._adbBloquesQueue.splice(0,nHilos);
-            const resLote=await Promise.all(lote.map((bNum,idx)=>queryBloqueWorker(pool[idx],bNum,q)));
-            for(const resp of resLote){
-              for(const item of (resp.items||[])){
-                if(isObraLeida(item.obra_id))continue;
-                const oKey=normTxt(item.autor+"|"+item.obra);
-                if(window._adbSeenObras.has(oKey)){if(extraPool.length<20)extraPool.push(item);continue;}
-                window._adbSeenObras.add(oKey);out.push(item);
-                if(out.length>=20)break;
-              }
-              if(out.length>=20)break;
-            }
-          }
-        }
-        if(out.length<20&&extraPool.length)out.push(...extraPool.slice(0,20-out.length));
-        for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
-        for(let i=1;i<out.length;i++){if(normTxt(out[i].autor)===normTxt(out[i-1].autor)){const sw=out.findIndex((x,k)=>k>i&&normTxt(x.autor)!==normTxt(out[i-1].autor));if(sw!==-1)[out[i],out[sw]]=[out[sw],out[i]];}}
-        window._adbColaBusqueda.push(...out);
-        window._adbModoAntologia=null;
-        return out;
-      };
-      window._adbBusInFlightKey=reqKey;
-      window._adbBusInFlight=runSearch().finally(()=>{if(window._adbBusInFlightKey===reqKey)window._adbBusInFlight=null;});
-      return jr(await window._adbBusInFlight);
-    }
+      }
 
     if(p==="/api/leer_obra"){
         const oid=Number(u.searchParams.get("oid")||1),ini=Math.max(1,Number(u.searchParams.get("inicio")||1));

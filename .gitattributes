@@ -1,0 +1,10 @@
+# Archivos binarios: git no debe intentar compararlos ni convertir finales de línea
+*.pdf binary
+*.sqlite binary
+*.db binary
+*.gz binary
+*.zip binary
+*.wasm binary
+*.ots binary
+*.png binary
+*.jpg binary

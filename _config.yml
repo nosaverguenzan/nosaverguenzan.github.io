@@ -34,12 +34,10 @@ defaults:
       layout: noticia
       tipo: "Noticia"
 
+# Archivos de trabajo que no forman parte de la web (todo sigue siendo público en GitHub)
 exclude:
   - README.md
-
-exclude:
   - engine/
   - tests/
   - requirements.txt
-  - instalar_motor.sh
   - tools/

@@ -37,13 +37,13 @@ Para evitar que el uso de la biblioteca quedara restringido a usuarios avanzados
 Todo el código fuente, los flujos automáticos de compilación (*GitHub Actions*), los manifiestos legibles por máquinas (`llms.txt`) y las especificaciones técnicas están alojados en abierto bajo **Dominio Público (CC0 1.0)** en nuestros dos repositorios oficiales de GitHub:
 
 * **Repositorio de la Aplicación Nativa Android (`.apk`), motor Python (`app_offline.py`) y Releases oficiales:**
-  [`://github.com`](https://://github.com) — Contiene el código fuente Java/Android, el servidor local Python embebido, el workflow de compilación automática del `.apk` y la sección de [**Releases `v1.0`**](https://://github.com/releases/tag/v1.0) con los cartuchos y huellas `SHA256SUMS.txt`.
+  [`nosaverguenzan/the-anarchist-database-apk`](https://github.com/nosaverguenzan/the-anarchist-database-apk) — Contiene el código fuente Java/Android, el servidor local Python embebido, el workflow de compilación automática del `.apk` y la sección de [**Releases `v1.0`**](https://github.com/nosaverguenzan/the-anarchist-database-apk/releases/tag/v1.0) con los cartuchos y huellas `SHA256SUMS.txt`.
 * **Repositorio de la Web, La Imprenta, el Tratado y los manifiestos del ecosistema:**
-  [`://github.com`](https://://github.com) — Contiene el código fuente de este sitio (`nosaverguenzan.org`), el paquete multiplataforma de escritorio (`descargas/the-anarchist-database-v1.0.zip`), los manifiestos `llms.txt` / `CLAUDE.md` y el motor de publicación estática.
+  [`nosaverguenzan/nosaverguenzan.github.io`](https://github.com/nosaverguenzan/nosaverguenzan.github.io) — Contiene el código fuente de este sitio (`nosaverguenzan.org`), el paquete multiplataforma de escritorio (`descargas/the-anarchist-database-v1.0.zip`), los manifiestos `llms.txt` / `CLAUDE.md` y el motor de publicación estática.
 
 ## Descargas directas y verificación criptográfica (CC0)
 
-* **[Descargar Aplicación Nativa para Android (`app-debug.apk`, 36 MB)](https://://github.com/releases/download/v1.0/app-debug.apk)**
+* **[Descargar Aplicación Nativa para Android (`app-debug.apk`, 36 MB)](https://github.com/nosaverguenzan/the-anarchist-database-apk/releases/download/v1.0/app-debug.apk)**
 * **[Descargar Paquete Multiplataforma para Windows, macOS, Linux y Termux (`the-anarchist-database-v1.0.zip`)](/descargas/the-anarchist-database-v1.0.zip)**
-* **[Descargar Cartucho Filosófico Limpio v1.0 (`cerebro_filosofico_limpio.sqlite.gz`, 50,5 MB)](https://://github.com/releases/download/v1.0/cerebro_filosofico_limpio.sqlite.gz)**
-* **[Verificar huellas criptográficas (`SHA256SUMS.txt`) en GitHub Releases `v1.0`](https://://github.com/releases/tag/v1.0)**
+* **[Descargar Cartucho Filosófico Limpio v1.0 (`cerebro_filosofico_limpio.sqlite.gz`, 50,5 MB)](https://github.com/nosaverguenzan/the-anarchist-database-apk/releases/download/v1.0/cerebro_filosofico_limpio.sqlite.gz)**
+* **[Verificar huellas criptográficas (`SHA256SUMS.txt`) en GitHub Releases `v1.0`](https://github.com/nosaverguenzan/the-anarchist-database-apk/releases/tag/v1.0)**

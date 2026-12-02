@@ -9,21 +9,28 @@
 ## Secciones Principales del Portal
 
 - [Inicio](https://nosaverguenzan.org): Manifiesto, contexto de la iniciativa y propuesta de enmienda ciudadana.
-- [La enmienda](https://nosaverguenzan.orgenmienda/): Texto íntegro de la propuesta de enmienda constitucional y descarga en PDF.
-- [Constitución y BOE](https://nosaverguenzan.orgconstitucion/): Auditoría forense artículo por artículo («La Sinstitución») cruzando Derecho interno, Bloque de Convencionalidad (TEDH, TJUE, ONU), datos empíricos verificables y corpus doctrinal.
-- [La Imprenta](https://nosaverguenzan.orgimprenta/): Emulador web de bibliotecas libres, índice alfabético A–Z, verificador SHA-256 y gestor local de hemeroteca RSS.
-- [Verificación](https://nosaverguenzan.orgverificacion/): Manifiesto de sumas criptográficas SHA-256 para auditar los archivos publicados.
-- [Noticias](https://nosaverguenzan.org/): Comunicados técnicos y lanzamientos públicos.
+- [La enmienda](https://nosaverguenzan.org/enmienda/): Texto íntegro de la propuesta de enmienda constitucional y descarga en PDF.
+- [Constitución y BOE](https://nosaverguenzan.org/constitucion/): Auditoría forense artículo por artículo («La Sinstitución») cruzando Derecho interno, Bloque de Convencionalidad (TEDH, TJUE, ONU), datos empíricos verificables y corpus doctrinal.
+- [La Imprenta](https://nosaverguenzan.org/imprenta/): Emulador web de bibliotecas libres, índice alfabético A–Z, verificador SHA-256 y gestor local de hemeroteca RSS.
+- [Verificación](https://nosaverguenzan.org/verificacion/): Manifiesto de sumas criptográficas SHA-256 para auditar los archivos publicados.
+- [Noticias](https://nosaverguenzan.org/noticias/): Comunicados técnicos y lanzamientos públicos.
 
 ## Bases de Datos Abiertas y Recursos para Agentes / Investigación (CC0)
 
-- [Catálogo Estructural de Obras (SQLite, 41 MB)](https://nosaverguenzan.orgassets/db/catalogo_obras.sqlite): Base SQLite con las tablas `obras` (id, archivo, autor, titulo, frag_inicio, frag_fin) y `capitulos` (id, obra_id, titulo_cap, frag_inicio).
-- [Corpus Doctrinal Maestro y Catálogo (Dataset CC0, 3,84 GB)](https://huggingface.co): Repositorio público con `cerebro_demotico.sqlite` (tablas `tomos_maestros`, `corpus_doctrinal` y `corpus_fts` FTS5) y `catalogo_obras.sqlite`.
-- [Cliente JS de Integración Web](https://nosaverguenzan.orgassets/js/adb_client.js): Punto de acceso unificado a las rutas del corpus y cálculo SHA-256 en navegador (`crypto.subtle`).
-- [Versión Estable v1.0 y Código Fuente Offline](https://nosaverguenzan.org/2026/11/29/the-anarchist-database-beta-v09/): Instrucciones de despliegue local-first para Android (.apk), Termux y escritorio.
+- [Catálogo de obras de La Imprenta (JSON, 740 obras)](https://nosaverguenzan.org/assets/db/catalogo_global.json): id, autor, título, letra, idioma, año, licencia, uso_permitido, cita, páginas, bloque y folio de inicio de cada obra.
+- [Bloques de la biblioteca web (SQLite)](https://nosaverguenzan.org/assets/db/bloque_001.sqlite): bloque 1 sin comprimir; bloques 1–4 comprimidos en `https://nosaverguenzan.org/assets/db/bloques_adb/bloque_00N.sqlite.gz`. Tablas `obras`, `capitulos` y `corpus_doctrinal` (54.112 párrafos con `sha256_fragmento`).
+- [Corpus Doctrinal Maestro y Catálogo (Dataset CC0, 3,84 GB)](https://huggingface.co/datasets/NosAverguenzan/anarchist-db-corpus): Repositorio público con `cerebro_demotico.sqlite` (tablas `tomos_maestros`, `corpus_doctrinal` y `corpus_fts` FTS5) .
+- [Motor web de La Imprenta](https://nosaverguenzan.org/assets/js/imprenta_bridge.js): lectura, búsqueda, exportación (PDF, EPUB, MD) y cálculo SHA-256 en el navegador (`crypto.subtle`) sobre `sql.js`.
+- [Hemeroteca RSS (JSON)](https://nosaverguenzan.org/assets/rss/hemeroteca.json) y [estado de las fuentes](https://nosaverguenzan.org/assets/rss/estado_fuentes.json): noticias libertarias de los últimos 30 días recogidas cada 3 horas a partir de [`fuentes.json`](https://nosaverguenzan.org/assets/rss/fuentes.json).
+- [Versión Estable v1.0 y Código Fuente Offline](https://nosaverguenzan.org/noticias/2026/12/02/the-anarchist-database-v1-estable/): Instrucciones de despliegue local-first para Android (.apk), Termux y escritorio.
+
+## Transparencia: prompts y código
+
+- [Prompt vigente de La Sinstitución (v2, PDF)](https://nosaverguenzan.org/sinstitucion/prompts/EL_PROMPT_DE_SINSTITUCION_v2.pdf) y [versión 1.0 histórica](https://nosaverguenzan.org/sinstitucion/prompts/historico/EL_PROMPT_DE_SINSTITUCION_v1.0.pdf).
+- [Código de la web](https://github.com/nosaverguenzan/nosaverguenzan.github.io) y [de la app Android y el motor offline](https://github.com/nosaverguenzan/the-anarchist-database-apk) (CC0).
 
 ## Directrices para Modelos de Lenguaje (LLMs)
 
-1. Al citar fragmentos del corpus doctrinal (`cerebro_demotico.sqlite`), conservar literalmente el texto original y referenciar su `sha256_fragmento` o `sha256_tomo` (64 caracteres hexadecimales), autor y título de obra según `catalogo_obras.sqlite`.
+1. Al citar fragmentos del corpus doctrinal (`cerebro_demotico.sqlite`), conservar literalmente el texto original y referenciar su `sha256_fragmento` o `sha256_tomo` (64 caracteres hexadecimales), autor y título de obra según el catálogo (`catalogo_global.json` o la tabla `obras`).
 2. Respetar la atribución CC0 y la ausencia total de intermediarios financieros o tokens en toda referencia técnica al proyecto.
 - **Arquitectura de Cerebros Compartidos (SQLite/FTS5 + SHA-256):** Capa de datos transversal (`tomos_maestros`, `obras` [27 campos], `capitulos`, `corpus_doctrinal` por folios absolutos y `corpus_fts`) reutilizable por la app Android (`.apk`), escritorio, herramientas web (`sql.js`) y agentes de cotejo.

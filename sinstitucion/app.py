@@ -1,11 +1,17 @@
 import os, re, json, time, sqlite3, urllib.parse, requests
+# La Sinstitución vive en sinstitucion/: se trabaja desde esta carpeta para encontrar
+# sinstitucion.db, master_core.txt y .env; la portada sigue siendo la del sitio (../index.html).
+_BASE = os.path.dirname(os.path.abspath(__file__))
+os.chdir(_BASE)
+_PORTADA = os.path.join(_BASE, "index.html") if os.path.exists(os.path.join(_BASE, "index.html")) else os.path.join(_BASE, "..", "index.html")
 from datetime import datetime
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from boe_sync_db import init_db, sincronizar_boe, DB_PATH
 from bloques_autores import obtener_bloque_doctrinal
 
-if os.path.exists(".env"):
-    for ln in open(".env", encoding="utf-8"):
+_ENV = ".env" if os.path.exists(".env") else os.path.join("..", ".env")
+if os.path.exists(_ENV):
+    for ln in open(_ENV, encoding="utf-8"):
         if "=" in ln and not ln.strip().startswith("#"):
             k, v = ln.strip().split("=", 1)
             os.environ[k] = v.strip("\"'")
@@ -43,7 +49,7 @@ class SinstitucionHandler(BaseHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
 
         if path == "/":
-            with open("index.html", "rb") as f:
+            with open(_PORTADA, "rb") as f:
                 html = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
