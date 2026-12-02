@@ -365,26 +365,36 @@
 
     if(p==="/api/exportar_obra"){
         const oid=Number(u.searchParams.get("oid"))||0,frag=Number(u.searchParams.get("frag"))||0;
-        let m=null;
-        const db1=await getBloqueDb(1);
-        if(db1){
-            const st=db1.prepare("SELECT * FROM obras");
-            while(st.step()){
-                const r=st.getAsObject();
-                const ini=Number(r.frag_inicio)||0,fin=Number(r.frag_fin)||0;
-                if(frag>0 && frag>=ini && frag<=fin){m=r;break;}
-                if(frag<=0 && oid>0 && Number(r.id)===oid){m=r;break;}
+        const titQ=(u.searchParams.get("titulo")||"").trim().toLowerCase();
+        const cg=(await getCatGlobal()).slice().sort((a,b)=>Number(a.inicio)-Number(b.inicio));
+        let idx=-1;
+        if(frag>0){
+            for(let i=0;i<cg.length;i++){
+                const ini=Number(cg[i].inicio)||0;
+                const sig=(i+1<cg.length)?Number(cg[i+1].inicio):99999999;
+                if(frag>=ini && frag<sig){idx=i;break;}
             }
-            st.free();
         }
-        if(!m)return jr({ok:false});
-        const fIni=Number(m.frag_inicio),fFin=Number(m.frag_fin);
-        const bIni=Math.max(1,Math.ceil(fIni/15000)),bFin=Math.min(4,Math.ceil(fFin/15000));
+        if(idx===-1 && titQ){
+            idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase()===titQ);
+        }
+        if(idx===-1 && oid>0){
+            idx=cg.findIndex(x=>Number(x.id)===oid);
+        }
+        if(idx===-1)return jr({ok:false});
+        const m=cg[idx];
+        const fIni=Number(m.inicio)||1;
+        const fFin=(idx+1<cg.length)?(Number(cg[idx+1].inicio)-1):99999999;
+        const bIni=Math.max(1,Math.ceil(fIni/15000));
+        const bFin=Math.min(4,Math.max(bIni,Math.ceil((fFin===99999999?60000:fFin)/15000)));
         const frags=[];
         for(let k=bIni;k<=bFin;k++){
             const db=await getBloqueDb(k);if(!db)break;
             const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id BETWEEN "+fIni+" AND "+fFin+" ORDER BY id");
-            while(stF.step()){const x=stF.getAsObject();frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});}
+            while(stF.step()){
+                const x=stF.getAsObject();
+                frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});
+            }
             stF.free();
         }
         return jr({ok:true,meta:m,fragmentos:frags});

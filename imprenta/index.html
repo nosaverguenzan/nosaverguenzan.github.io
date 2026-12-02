@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=67"></script>
+<script src="/assets/js/imprenta_bridge.js?v=70"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -306,34 +306,37 @@ async function syncAllRss(){
 window.expObra = async function(fmt){
   if(window._expLock)return;
   const oid=Number(window.oidAbierto)||Number(oidAct)||0;
-  const mFrag=(document.getElementById("ltxt")?.innerText||"").match(/#(\d+)/);
-  const frag=mFrag?Number(mFrag[1]):0;
-  if(!oid&&!frag)return;
+  const mF=(document.getElementById("ltxt")?.innerText||"").match(/#(\d+)/);
+  const frag=mF?Number(mF[1]):0;
+  const titVis=(document.getElementById("ltit")?.textContent||"").trim();
+  if(!oid&&!frag&&!titVis)return;
   window._expLock=true;
   const st=document.getElementById("lfin"),prev=st?st.textContent:"";
-  if(st)st.textContent="Exportando "+fmt.toUpperCase()+" (#"+oid+")...";
+  if(st)st.textContent="Exportando "+fmt.toUpperCase()+"...";
   try{
-    const mF=(document.getElementById("ltxt")?.innerText||"").match(/#(\d+)/);const frag=mF?Number(mF[1]):0;const d=await (await fetch("/api/exportar_obra?oid="+oid+"&frag="+frag)).json();
+    const qs="oid="+oid+"&frag="+frag+"&titulo="+encodeURIComponent(titVis);
+    const d=await (await fetch("/api/exportar_obra?"+qs)).json();
     const ps=d.fragmentos||[],m=d.meta||{};
-    if(!ps.length){alert("Sin fragmentos para obra #"+oid);return;}
-    const tit=String(m.titulo||"Obra_"+oid),aut=String(m.autor||"Dominio Público"),idm=String(m.idioma||"—"),ann=m.anno?String(m.anno):"s.f.",letR=String(m.letra||"—"),lic=String(m.licencia||"CC0"),uso=String(m.uso_permitido||"integra"),cit=String(m.cita||aut+", «"+tit+"»");
-    const slug=tit.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,55)||("obra_"+oid);
+    if(!ps.length){alert("No se encontraron párrafos para esta obra.");return;}
+    const realId=m.id||oid;
+    const tit=String(m.titulo||titVis||("Obra_"+realId)),aut=String(m.autor||"Dominio Público"),idm=String(m.idioma||"—"),ann=m.anno?String(m.anno):"s.f.",letR=String(m.letra||"—"),lic=String(m.licencia||"CC0"),uso=String(m.uso_permitido||"integra"),cit=String(m.cita||aut+", «"+tit+"»");
+    const slug=tit.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,55)||("obra_"+realId);
     const ex=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const dl=(b,n)=>{const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
     if(fmt==="md"){
-      const out=["# "+tit,"","- **Autor:** "+aut,"- **Año:** "+ann+" · **Idioma:** "+idm+" · **Letra:** "+letR+" (Obra #"+oid+")","- **Licencia:** "+lic+" (`"+uso+"`)","- **Párrafos:** "+ps.length+" (#"+ps[0].indice+"–#"+ps[ps.length-1].indice+")","- **Cita:** "+cit,"","---",""];
+      const out=["# "+tit,"","- **Autor:** "+aut,"- **Año:** "+ann+" · **Idioma:** "+idm+" · **Letra:** "+letR+" (Obra #"+realId+")","- **Licencia:** "+lic+" (`"+uso+"`)","- **Párrafos:** "+ps.length+" (#"+ps[0].indice+"–#"+ps[ps.length-1].indice+")","- **Cita:** "+cit,"","---",""];
       for(const f of ps)out.push(f.texto,"","> *#"+f.indice+" · SHA-256: `"+f.sha256+"`*","");
       dl(new Blob([out.join("\n")],{type:"text/markdown;charset=utf-8"}),slug+".md");return;
     }
     if(fmt==="print"){
       let ifr=document.getElementById("pframe");if(!ifr){ifr=document.createElement("iframe");ifr.id="pframe";ifr.style.display="none";document.body.appendChild(ifr);}
-      ifr.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><title>${ex(tit)}</title><style>body{font-family:Georgia,serif;max-width:680px;margin:20px auto;line-height:1.5;color:#111;padding:0 16px;font-size:11pt}h1{font-size:16pt;margin:0 0 6px}.f{border:1px solid #333;background:#f7f7f7;padding:8px 10px;margin-bottom:16px;font-size:9pt}p{margin:0 0 10px;text-align:justify}.h{font-family:monospace;font-size:7pt;color:#555;display:block}</style></head><body><h1>${ex(tit)}</h1><div class="f"><b>Autor:</b> ${ex(aut)} · <b>Año:</b> ${ex(ann)} · <b>Idioma:</b> ${ex(idm)}<br><b>Licencia:</b> ${ex(lic)} (${ex(uso)}) · <b>Obra:</b> #${oid} (Letra ${ex(letR)}) · <b>Párrafos:</b> ${ps.length}<br><b>Cita:</b> ${ex(cit)}</div>${ps.map(f=>`<p>${ex(f.texto)}<span class="h">#${f.indice} · ${ex(f.sha256)}</span></p>`).join("")}</body></html>`;
+      ifr.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><title>${ex(tit)}</title><style>body{font-family:Georgia,serif;max-width:680px;margin:20px auto;line-height:1.5;color:#111;padding:0 16px;font-size:11pt}h1{font-size:16pt;margin:0 0 6px}.f{border:1px solid #333;background:#f7f7f7;padding:8px 10px;margin-bottom:16px;font-size:9pt}p{margin:0 0 10px;text-align:justify}.h{font-family:monospace;font-size:7pt;color:#555;display:block}</style></head><body><h1>${ex(tit)}</h1><div class="f"><b>Autor:</b> ${ex(aut)} · <b>Año:</b> ${ex(ann)} · <b>Idioma:</b> ${ex(idm)}<br><b>Licencia:</b> ${ex(lic)} (${ex(uso)}) · <b>Obra:</b> #${realId} (Letra ${ex(letR)}) · <b>Párrafos:</b> ${ps.length}<br><b>Cita:</b> ${ex(cit)}</div>${ps.map(f=>`<p>${ex(f.texto)}<span class="h">#${f.indice} · ${ex(f.sha256)}</span></p>`).join("")}</body></html>`;
       ifr.onload=()=>setTimeout(()=>{ifr.contentWindow.focus();ifr.contentWindow.print();},250);return;
     }
     if(fmt==="epub"){
-      const xh=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org"><head><meta charset="utf-8"/><title>${ex(tit)}</title><style>body{font-family:serif;line-height:1.5}.f{border:1px solid #444;padding:.6em;margin:.6em 0 1.2em;font-size:.85em}.s{font-size:.68em;color:#666;font-family:monospace}</style></head><body><h1>${ex(tit)}</h1><div class="f"><b>Autor:</b> ${ex(aut)} · <b>Año:</b> ${ex(ann)} · <b>Idioma:</b> ${ex(idm)}<br/><b>Licencia:</b> ${ex(lic)} (${ex(uso)}) · <b>Obra:</b> #${oid}<br/><b>Cita:</b> ${ex(cit)}</div>${ps.map(f=>`<p>${ex(f.texto)} <span class="s">[#${f.indice}]</span></p>`).join("\n")}</body></html>`;
+      const xh=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org"><head><meta charset="utf-8"/><title>${ex(tit)}</title><style>body{font-family:serif;line-height:1.5}.f{border:1px solid #444;padding:.6em;margin:.6em 0 1.2em;font-size:.85em}.s{font-size:.68em;color:#666;font-family:monospace}</style></head><body><h1>${ex(tit)}</h1><div class="f"><b>Autor:</b> ${ex(aut)} · <b>Año:</b> ${ex(ann)} · <b>Idioma:</b> ${ex(idm)}<br/><b>Licencia:</b> ${ex(lic)} (${ex(uso)}) · <b>Obra:</b> #${realId}<br/><b>Cita:</b> ${ex(cit)}</div>${ps.map(f=>`<p>${ex(f.texto)} <span class="s">[#${f.indice}]</span></p>`).join("\n")}</body></html>`;
       const cx=`<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`;
-      const op=`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://idpf.org" unique-identifier="B" version="3.0"><metadata xmlns:dc="http://purl.org"><dc:identifier id="B">adb-${oid}</dc:identifier><dc:title>${ex(tit)}</dc:title><dc:creator>${ex(aut)}</dc:creator><dc:language>${ex(idm!=="—"?idm:"es")}</dc:language><dc:rights>${ex(lic)}</dc:rights><meta property="dcterms:modified">2026-12-02T15:30:00Z</meta></metadata><manifest><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="libro.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`;
+      const op=`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://idpf.org" unique-identifier="B" version="3.0"><metadata xmlns:dc="http://purl.org"><dc:identifier id="B">adb-${realId}</dc:identifier><dc:title>${ex(tit)}</dc:title><dc:creator>${ex(aut)}</dc:creator><dc:language>${ex(idm!=="—"?idm:"es")}</dc:language><dc:rights>${ex(lic)}</dc:rights><meta property="dcterms:modified">2026-12-02T16:00:00Z</meta></metadata><manifest><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="libro.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`;
       const nv=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org" xmlns:epub="http://idpf.org"><head><meta charset="utf-8"/><title>Índice</title></head><body><nav epub:type="toc"><ol><li><a href="libro.xhtml">${ex(tit)}</a></li></ol></nav></body></html>`;
       const ct=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);ct[i]=c;}
       const crc=u=>{let c=0xffffffff;for(let i=0;i<u.length;i++)c=ct[(c^u[i])&0xff]^(c>>>8);return(c^0xffffffff)>>>0;};
