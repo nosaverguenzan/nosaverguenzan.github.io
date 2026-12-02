@@ -269,13 +269,13 @@
     if(p==="/api/sincronizar_rss"){const arts=ga(),seen=new Set(arts.map(a=>a.titulo)),allFeeds=gf();let nuevos=0;for(let i=0;i<allFeeds.length;i+=4){const counts=await Promise.all(allFeeds.slice(i,i+4).map(f=>syncOneFeed(f,arts,seen)));nuevos+=counts.reduce((a,b)=>a+b,0);}arts.sort((a,b)=>(b.ts||0)-(a.ts||0));arts.forEach((a,i)=>{a.id=i+1;});sa(arts);localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));return jr({ok:true,nuevos});}
 
     if(isRssCart()){
-      const arts=ga();arts.forEach((a,i)=>{a.id=i+1;});
+      const arts=ga().slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));arts.forEach((a,i)=>{a.id=i+1;});
       const lt=(u.searchParams.get("letra")||"").trim().toUpperCase();window._adbLetraCat=lt,q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       let res=arts.filter(a=>!isObraLeida(a.id));
       if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
       if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
-      if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>({id:a.id,autor:a.autor,titulo:a.titulo,paginas:calcPags(a.texto),completado:false,ultimo:1}))});}
+      if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:(fStr?fStr+" · ":"")+a.medio,titulo:a.titulo,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
       if(p==="/api/buscar"){
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       const reqKey=q+"|"+off;
