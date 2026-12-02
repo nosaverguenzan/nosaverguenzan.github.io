@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=71"></script>
+<script src="/assets/js/imprenta_bridge.js?v=72"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -306,7 +306,7 @@ async function syncAllRss(){
 window.expObra = async function(fmt){
   if(window._expLock)return;
   const oid=Number(window.oidAbierto)||Number(oidAct)||0;
-  const mF=(document.getElementById("ltxt")?.innerText||"").match(/#(\d+)/);
+  const visTxt=document.getElementById("v-lec")?.innerText||document.body.innerText||"";const mF=visTxt.match(/#(\d+)\s*·/);
   const frag=mF?Number(mF[1]):0;
   const titVis=(document.getElementById("ltit")?.textContent||"").trim();
   if(!oid&&!frag&&!titVis)return;
