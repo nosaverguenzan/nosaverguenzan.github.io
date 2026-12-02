@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=76"></script>
+<script src="/assets/js/imprenta_bridge.js?v=77"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -151,10 +151,10 @@ async function impCart(inp){
   setEstado("lbl-imp-cart","st-wait");out.textContent="Procesando "+f.name+" ("+(f.size/1048576).toFixed(1)+" MB)...";
   try{
     const r=await fetch("/api/importar_cartucho?name="+encodeURIComponent(f.name),{method:"POST",body:f});
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    const d=await r.json();
-    setEstado("lbl-imp-cart","st-ok");out.textContent="Listo: "+(d.archivo||f.name)+" importado. Recargando...";
-    setTimeout(()=>location.reload(),1000);
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||d.ok===false)throw new Error(d.error||("HTTP "+r.status));
+    setEstado("lbl-imp-cart","st-ok");out.textContent="Listo: "+(d.archivo||f.name)+" activo"+(d.obras?" ("+d.obras+" obras)":"")+". Ya puedes buscar en él o verlo en II. Índice. (Solo dura mientras no recargues la página.)";
+    if(typeof initCfg==="function")await initCfg();
   }catch(e){setEstado("lbl-imp-cart","st-err");out.textContent="Error al importar: "+e.message;}finally{inp.value="";}
 }
 window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();if(typeof cat==="function")cat();});
