@@ -368,9 +368,13 @@
         let m=null;
         const db1=await getBloqueDb(1);
         if(db1){
-            const st=frag>0?db1.prepare("SELECT * FROM obras WHERE ? BETWEEN frag_inicio AND frag_fin LIMIT 1"):db1.prepare("SELECT * FROM obras WHERE id=? LIMIT 1");
-            st.bind([frag>0?frag:oid]);
-            if(st.step())m=st.getAsObject();
+            const st=db1.prepare("SELECT * FROM obras");
+            while(st.step()){
+                const r=st.getAsObject();
+                const ini=Number(r.frag_inicio)||0,fin=Number(r.frag_fin)||0;
+                if(frag>0 && frag>=ini && frag<=fin){m=r;break;}
+                if(frag<=0 && oid>0 && Number(r.id)===oid){m=r;break;}
+            }
             st.free();
         }
         if(!m)return jr({ok:false});
@@ -379,8 +383,7 @@
         const frags=[];
         for(let k=bIni;k<=bFin;k++){
             const db=await getBloqueDb(k);if(!db)break;
-            const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id");
-            stF.bind([fIni,fFin]);
+            const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id BETWEEN "+fIni+" AND "+fFin+" ORDER BY id");
             while(stF.step()){const x=stF.getAsObject();frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});}
             stF.free();
         }
