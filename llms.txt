@@ -26,3 +26,4 @@
 
 1. Al citar fragmentos del corpus doctrinal (`cerebro_demotico.sqlite`), conservar literalmente el texto original y referenciar su `sha256_fragmento` o `sha256_tomo` (64 caracteres hexadecimales), autor y título de obra según `catalogo_obras.sqlite`.
 2. Respetar la atribución CC0 y la ausencia total de intermediarios financieros o tokens en toda referencia técnica al proyecto.
+- **Arquitectura de Cerebros Compartidos (SQLite/FTS5 + SHA-256):** Capa de datos transversal (`tomos_maestros`, `obras` [27 campos], `capitulos`, `corpus_doctrinal` por folios absolutos y `corpus_fts`) reutilizable por la app Android (`.apk`), escritorio, herramientas web (`sql.js`) y agentes de cotejo.
