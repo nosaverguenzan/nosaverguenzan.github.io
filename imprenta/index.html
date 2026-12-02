@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=74"></script>
+<script src="/assets/js/imprenta_bridge.js?v=75"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -223,10 +223,13 @@ async function syncAllRss(){
 }
 
 
+;
+
 async function expObra(fmt){
   if(window._expLock)return;
   const oid=Number(window.oidAbierto)||Number(oidAct)||0;
-  const visTxt=document.getElementById("vis")?.innerText||"";const mF=visTxt.match(/#(\d+)\s*·/);
+  const visTxt=document.getElementById("vis")?.innerText||"";
+  const mF=visTxt.match(/#(\d+)/);
   const frag=mF?Number(mF[1]):0;
   const titVis=(document.getElementById("ltit")?.textContent||"").trim();
   if(!oid&&!frag&&!titVis)return;
@@ -256,7 +259,7 @@ async function expObra(fmt){
     if(fmt==="epub"){
       const xh=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org"><head><meta charset="utf-8"/><title>${ex(tit)}</title><style>body{font-family:serif;line-height:1.5}.f{border:1px solid #444;padding:.6em;margin:.6em 0 1.2em;font-size:.85em}.s{font-size:.68em;color:#666;font-family:monospace}</style></head><body><h1>${ex(tit)}</h1><div class="f"><b>Autor:</b> ${ex(aut)} · <b>Año:</b> ${ex(ann)} · <b>Idioma:</b> ${ex(idm)}<br/><b>Licencia:</b> ${ex(lic)} (${ex(uso)}) · <b>Obra:</b> #${realId}<br/><b>Cita:</b> ${ex(cit)}</div>${ps.map(f=>`<p>${ex(f.texto)} <span class="s">[#${f.indice}]</span></p>`).join("\n")}</body></html>`;
       const cx=`<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`;
-      const op=`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://idpf.org" unique-identifier="B" version="3.0"><metadata xmlns:dc="http://purl.org"><dc:identifier id="B">adb-${realId}</dc:identifier><dc:title>${ex(tit)}</dc:title><dc:creator>${ex(aut)}</dc:creator><dc:language>${ex(idm!=="—"?idm:"es")}</dc:language><dc:rights>${ex(lic)}</dc:rights><meta property="dcterms:modified">2026-12-02T16:00:00Z</meta></metadata><manifest><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="libro.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`;
+      const op=`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://idpf.org" unique-identifier="B" version="3.0"><metadata xmlns:dc="http://purl.org"><dc:identifier id="B">adb-${realId}</dc:identifier><dc:title>${ex(tit)}</dc:title><dc:creator>${ex(aut)}</dc:creator><dc:language>${ex(idm!=="—"?idm:"es")}</dc:language><dc:rights>${ex(lic)}</dc:rights><meta property="dcterms:modified">2026-12-02T16:45:00Z</meta></metadata><manifest><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="libro.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`;
       const nv=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org" xmlns:epub="http://idpf.org"><head><meta charset="utf-8"/><title>Índice</title></head><body><nav epub:type="toc"><ol><li><a href="libro.xhtml">${ex(tit)}</a></li></ol></nav></body></html>`;
       const ct=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);ct[i]=c;}
       const crc=u=>{let c=0xffffffff;for(let i=0;i<u.length;i++)c=ct[(c^u[i])&0xff]^(c>>>8);return(c^0xffffffff)>>>0;};
@@ -267,5 +270,5 @@ async function expObra(fmt){
       dl(new Blob([...ls,...cs,eo],{type:"application/epub+zip"}),slug+".epub");
     }
   }finally{if(st)st.textContent=prev;setTimeout(()=>{window._expLock=false;},800);}
-};
+}
 </script>
