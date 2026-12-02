@@ -376,6 +376,7 @@
             }
         }
         if(idx===-1 && titQ)idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase()===titQ);
+        if(idx===-1 && titQ)idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase().includes(titQ));
         if(idx===-1 && oid>0)idx=cg.findIndex(x=>Number(x.id)===oid);
         if(idx===-1)return jr({ok:false});
         const m=cg[idx];
@@ -386,12 +387,13 @@
         const frags=[];
         for(let k=bIni;k<=bFin;k++){
             const db=await getBloqueDb(k);if(!db)break;
-            const res=db.exec("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id>="+fIni+" AND id<="+fFin+" ORDER BY id");
-            if(res&&res.length&&res[0].values){
-                for(const row of res[0].values){
-                    frags.push({indice:Number(row[1]||row[0]),cap:String(row[4]||""),texto:String(row[2]||""),sha256:String(row[3]||"")});
-                }
+            const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id>=? AND id<=? ORDER BY id");
+            stF.bind([fIni,fFin]);
+            while(stF.step()){
+                const x=stF.getAsObject();
+                frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});
             }
+            stF.free();
         }
         return jr({ok:true,meta:m,fragmentos:frags});
     }

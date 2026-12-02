@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=72"></script>
+<script src="/assets/js/imprenta_bridge.js?v=73"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -94,86 +94,6 @@ async function contMP(){const r=await fetch("/api/marcapaginas"),m=await r.json(
 async function rstH(){if(!confirm("¿Reiniciar historial?"))return;await fetch("/api/reset_historial",{method:"POST"});cat();}
 async function mas(){load=true;const oidReq=oidAct;let d;try{const r=await fetch(`/api/leer_obra?oid=${oidReq}&inicio=${fragAct}`,{signal:ctrlLector?.signal});d=await r.json();}catch(e){load=false;return;}if(oidAct!==oidReq){load=false;return;}const c=document.getElementById("ltxt");if(d.titulo)document.getElementById("ltit").textContent=d.titulo;if(!d.fragmentos||!d.fragmentos.length){if(d.siguiente_oid){oidAct=d.siguiente_oid;fragAct=-1;const sep=document.createElement("div");sep.style.borderTop="3px double #111";sep.style.margin="28px 0";c.appendChild(sep);load=false;mas();return;}fin=true;document.getElementById("lfin").textContent="— Fin del cartucho —";load=false;return;}let blk=c.querySelector(`.obra-blk[data-oid="${oidAct}"]`);if(!blk){blk=document.createElement("div");blk.className="obra-blk";blk.dataset.oid=oidAct;c.appendChild(blk);}d.fragmentos.forEach(f=>{const div=document.createElement("div");div.className="frag";div.innerHTML=`<div class="meta">#${f.indice} · ${f.sha256.slice(0,16)}...</div>${f.texto.replace(/</g,"&lt;")}`;blk.appendChild(div);});const blks=c.querySelectorAll(".obra-blk");if(blks.length>3)c.firstElementChild.remove();if(blk.children.length>60)blk.firstElementChild.remove();fragAct=d.fragmentos.slice(-1).pop().indice+1;load=false;if(document.documentElement.scrollHeight<window.innerHeight+300)mas();}
 async function sigCap(){if(!oidAct){const nxt=Array.from(document.querySelectorAll(".cita")).find(c=>c.getBoundingClientRect().top>50);if(nxt)nxt.scrollIntoView({behavior:"smooth"});return;}const r=await fetch(`/api/sig_capitulo?oid=${oidAct}&frag=${fragAct}`),d=await r.json();if(d.oid)abrirLector(d.oid,d.inicio,volverA);}
-async function expObra(fmt){
-  if(!oidAct)return;
-  const stEl=document.getElementById("lfin");
-  const stPrev=stEl?stEl.textContent:"";
-  if(stEl)stEl.textContent="Preparando descarga completa ("+fmt.toUpperCase()+")...";
-  try{
-    let ini=1,titulo=document.getElementById("ltit").textContent||("Obra_"+oidAct),autor="Dominio Público CC0";
-    const parrafos=[];
-    while(true){
-      const r=await fetch(`/api/leer_obra?oid=${oidAct}&inicio=${ini}`);
-      const d=await r.json();
-      if(d.titulo)titulo=d.titulo;
-      if(d.autor)autor=d.autor;
-      if(!d.fragmentos||!d.fragmentos.length)break;
-      for(const f of d.fragmentos)parrafos.push(f);
-      ini=d.fragmentos[d.fragmentos.length-1].indice+1;
-      if(parrafos.length>8000)break;
-    }
-    if(!parrafos.length){alert("No se pudieron cargar fragmentos para exportar.");return;}
-    const slug=titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,60)||("obra_"+oidAct);
-    const escX=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-    const bajar=(blob,nombre)=>{const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
-
-    if(fmt==="md"){
-      const lineas=["# "+titulo,"","**Autor:** "+autor,"**Obra ID:** "+oidAct+" · **Párrafos:** "+parrafos.length,"","---",""];
-      for(const f of parrafos){
-        lineas.push(f.texto,"",`> *#${f.indice} · SHA-256: \`${f.sha256}\`*`,"");
-      }
-      bajar(new Blob([lineas.join("\n")],{type:"text/markdown;charset=utf-8"}),slug+".md");
-      return;
-    }
-
-    if(fmt==="print"){
-      let ifr=document.getElementById("pframe");
-      if(!ifr){ifr=document.createElement("iframe");ifr.id="pframe";ifr.style.display="none";document.body.appendChild(ifr);}
-      const htmlPrint=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escX(titulo)}</title><style>body{font-family:Georgia,serif;max-width:700px;margin:24px auto;line-height:1.55;color:#111;padding:0 16px;}h1{font-size:1.5rem;margin-bottom:4px;}.sub{font-size:.9rem;color:#444;border-bottom:1px solid #999;padding-bottom:10px;margin-bottom:18px;}p{margin:0 0 12px;text-align:justify;}.h{font-family:monospace;font-size:.68rem;color:#666;display:block;margin-top:2px;}</style></head><body><h1>${escX(titulo)}</h1><div class="sub">${escX(autor)} · ${parrafos.length} párrafos verificados</div>${parrafos.map(f=>`<p>${escX(f.texto)}<span class="h">#${f.indice} · ${escX(f.sha256)}</span></p>`).join("")}</body></html>`;
-      ifr.srcdoc=htmlPrint;
-      ifr.onload=()=>{setTimeout(()=>{ifr.contentWindow.focus();ifr.contentWindow.print();},250);};
-      return;
-    }
-
-    if(fmt==="epub"){
-      const uid="adb-obra-"+oidAct+"-"+Date.now();
-      const xhtml=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org" xml:lang="es"><head><meta charset="utf-8"/><title>${escX(titulo)}</title><style>body{font-family:serif;line-height:1.5;}h1{font-size:1.4em;}.aut{color:#444;margin-bottom:1.2em;}p{margin:0 0 .9em;text-align:justify;}.sha{font-size:.7em;color:#666;font-family:monospace;}</style></head><body><h1>${escX(titulo)}</h1><p class="aut">${escX(autor)}</p>${parrafos.map(f=>`<p>${escX(f.texto)} <span class="sha">[#${f.indice}]</span></p>`).join("\n")}</body></html>`;
-      const containerXml=`<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`;
-      const contentOpf=`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://idpf.org" unique-identifier="BookId" version="3.0"><metadata xmlns:dc="http://purl.org"><dc:identifier id="BookId">${uid}</dc:identifier><dc:title>${escX(titulo)}</dc:title><dc:creator>${escX(autor)}</dc:creator><dc:language>es</dc:language><meta property="dcterms:modified">2026-12-02T12:00:00Z</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="cap1" href="libro.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="cap1"/></spine></package>`;
-      const navXhtml=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org" xmlns:epub="http://idpf.org"><head><meta charset="utf-8"/><title>Índice</title></head><body><nav epub:type="toc"><ol><li><a href="libro.xhtml">${escX(titulo)}</a></li></ol></nav></body></html>`;
-
-      // Empaquetador ZIP STORED (sin compresión, CRC32 estándar) válido para EPUB 3
-      const crcTable=new Uint32Array(256);
-      for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);crcTable[i]=c;}
-      const crc32=u8=>{let c=0xffffffff;for(let i=0;i<u8.length;i++)c=crcTable[(c^u8[i])&0xff]^(c>>>8);return(c^0xffffffff)>>>0;};
-      const enc=new TextEncoder();
-      const files=[
-        {name:"mimetype",data:enc.encode("application/epub+zip")},
-        {name:"META-INF/container.xml",data:enc.encode(containerXml)},
-        {name:"OEBPS/content.opf",data:enc.encode(contentOpf)},
-        {name:"OEBPS/nav.xhtml",data:enc.encode(navXhtml)},
-        {name:"OEBPS/libro.xhtml",data:enc.encode(xhtml)}
-      ];
-      const locals=[],centrals=[];let off=0;
-      for(const f of files){
-        const nb=enc.encode(f.name),cr=crc32(f.data),sz=f.data.length;
-        const lh=new Uint8Array(30+nb.length),lv=new DataView(lh.buffer);
-        lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,cr,true);lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);
-        lh.set(nb,30);locals.push(lh,f.data);
-        const ch=new Uint8Array(46+nb.length),cv=new DataView(ch.buffer);
-        cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint32(16,cr,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);cv.setUint16(28,nb.length,true);cv.setUint32(42,off,true);
-        ch.set(nb,46);centrals.push(ch);
-        off+=lh.length+sz;
-      }
-      const cSz=centrals.reduce((s,a)=>s+a.length,0);
-      const eocd=new Uint8Array(22),ev=new DataView(eocd.buffer);
-      ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cSz,true);ev.setUint32(16,off,true);
-      bajar(new Blob([...locals,...centrals,eocd],{type:"application/epub+zip"}),slug+".epub");
-    }
-  }finally{
-    if(stEl)stEl.textContent=stPrev;
-  }
-}
 async function audV63(){const r=await fetch("/api/simular_v63");document.getElementById("out3").textContent=JSON.stringify(await r.json(),null,2);}async function sim(){const r=await fetch(`/api/simular_triada?excedente=${document.getElementById("exc").value}&tau=${document.getElementById("tau").value}`);document.getElementById("out3").textContent=JSON.stringify(await r.json(),null,2);}
 async function sha(){const f=document.getElementById("fsha").files.item(0);if(!f)return;const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");document.getElementById("out4").innerHTML=`<strong>${f.name}</strong> (${f.size} bytes)<br>SHA-256: ${h}`;}
 async function crawlRss(){const u=document.getElementById("rss-url").value.trim();if(!u)return;document.getElementById("rss-out").textContent="Crawleando feed...";const r=await fetch("/api/crawlear_rss?url="+encodeURIComponent(u),{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=d.ok?`✓ ${d.nuevos} obras/artículos de "${d.canal}" añadidos a rss_feed.sqlite`:`Error: ${d.error}`;}
@@ -303,10 +223,10 @@ async function syncAllRss(){
 }
 
 
-window.expObra = async function(fmt){
+async function expObra(fmt){
   if(window._expLock)return;
   const oid=Number(window.oidAbierto)||Number(oidAct)||0;
-  const visTxt=document.getElementById("v-lec")?.innerText||document.body.innerText||"";const mF=visTxt.match(/#(\d+)\s*·/);
+  const visTxt=document.getElementById("vis")?.innerText||"";const mF=visTxt.match(/#(\d+)\s*·/);
   const frag=mF?Number(mF[1]):0;
   const titVis=(document.getElementById("ltit")?.textContent||"").trim();
   if(!oid&&!frag&&!titVis)return;
