@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=65"></script>
+<script src="/assets/js/imprenta_bridge.js?v=66"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -306,12 +306,14 @@ async function syncAllRss(){
 window.expObra = async function(fmt){
   if(window._expLock)return;
   const oid=Number(window.oidAbierto)||Number(oidAct)||0;
-  if(!oid)return;
+  const mFrag=(document.getElementById("ltxt")?.innerText||"").match(/#(\d+)/);
+  const frag=mFrag?Number(mFrag[1]):0;
+  if(!oid&&!frag)return;
   window._expLock=true;
   const st=document.getElementById("lfin"),prev=st?st.textContent:"";
   if(st)st.textContent="Exportando "+fmt.toUpperCase()+" (#"+oid+")...";
   try{
-    const d=await (await fetch("/api/exportar_obra?oid="+oid)).json();
+    const d=await (await fetch("/api/exportar_obra?oid="+oid+"&frag="+frag)).json();
     const ps=d.fragmentos||[],m=d.meta||{};
     if(!ps.length){alert("Sin fragmentos para obra #"+oid);return;}
     const tit=String(m.titulo||"Obra_"+oid),aut=String(m.autor||"Dominio Público"),idm=String(m.idioma||"—"),ann=m.anno?String(m.anno):"s.f.",letR=String(m.letra||"—"),lic=String(m.licencia||"CC0"),uso=String(m.uso_permitido||"integra"),cit=String(m.cita||aut+", «"+tit+"»");

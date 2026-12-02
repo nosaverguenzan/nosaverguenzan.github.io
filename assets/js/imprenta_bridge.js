@@ -364,34 +364,27 @@
     }
 
     if(p==="/api/exportar_obra"){
-        const oid=Number(u.searchParams.get("oid"))||0;
-        if(!oid)return jr({ok:false});
-        const cg=await getCatGlobal();
-        const ob=cg.find(x=>Number(x.id)===oid)||null;
-        let metaDb=null;
+        const oid=Number(u.searchParams.get("oid"))||0,frag=Number(u.searchParams.get("frag"))||0;
+        let m=null;
         const db1=await getBloqueDb(1);
         if(db1){
-            const stO=db1.prepare("SELECT * FROM obras WHERE id=? LIMIT 1");
-            stO.bind([oid]);
-            if(stO.step())metaDb=stO.getAsObject();
-            stO.free();
+            const st=frag>0?db1.prepare("SELECT * FROM obras WHERE ? BETWEEN frag_inicio AND frag_fin LIMIT 1"):db1.prepare("SELECT * FROM obras WHERE id=? LIMIT 1");
+            st.bind([frag>0?frag:oid]);
+            if(st.step())m=st.getAsObject();
+            st.free();
         }
-        const fIni=metaDb&&metaDb.frag_inicio?Number(metaDb.frag_inicio):(ob?Number(ob.inicio):1);
-        const fFin=metaDb&&metaDb.frag_fin?Number(metaDb.frag_fin):fIni;
-        const bIni=Math.max(1,Math.ceil(fIni/15000));
-        const bFin=Math.min(4,Math.max(bIni,Math.ceil(fFin/15000)));
+        if(!m)return jr({ok:false});
+        const fIni=Number(m.frag_inicio),fFin=Number(m.frag_fin);
+        const bIni=Math.max(1,Math.ceil(fIni/15000)),bFin=Math.min(4,Math.ceil(fFin/15000));
         const frags=[];
         for(let k=bIni;k<=bFin;k++){
             const db=await getBloqueDb(k);if(!db)break;
             const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id");
             stF.bind([fIni,fFin]);
-            while(stF.step()){
-                const x=stF.getAsObject();
-                frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});
-            }
+            while(stF.step()){const x=stF.getAsObject();frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});}
             stF.free();
         }
-        return jr({ok:true,meta:metaDb||ob||{},fragmentos:frags});
+        return jr({ok:true,meta:m,fragmentos:frags});
     }
     if(p==="/api/leer_obra"){
         const oid=Number(u.searchParams.get("oid")||1),ini=Math.max(1,Number(u.searchParams.get("inicio")||1));
