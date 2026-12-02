@@ -375,17 +375,22 @@
     return {hem,est,cubiertas};
   }
   function mezclar(arts,nuevos){
-    const seen=new Set(arts.map(a=>keyUrl(a.link)||String(a.titulo||"").toLowerCase()));let n=0;
-    for(const a of nuevos||[]){const k=keyUrl(a.link)||String(a.titulo||"").toLowerCase();if(seen.has(k))continue;seen.add(k);arts.push({...a,id:0});n++;}
+    // Añade las nuevas y sustituye el texto de las que ya estaban si el servidor tiene una versión más limpia (txtv)
+    const pos=new Map(arts.map((a,i)=>[keyUrl(a.link)||String(a.titulo||"").toLowerCase(),i]));let n=0;
+    for(const a of nuevos||[]){
+      const k=keyUrl(a.link)||String(a.titulo||"").toLowerCase();
+      if(pos.has(k)){const v=arts[pos.get(k)];if(Number(a.txtv||0)>Number(v.txtv||0)){v.fullTxt=a.fullTxt;v.texto=a.texto;v.txtv=a.txtv;v.sha256=a.sha256;v._act=1;}continue;}
+      pos.set(k,arts.length);arts.push({...a,id:0});n++;
+    }
     return n;
   }
   function guardarArts(arts,limite){
     const vivos=arts.filter(a=>Number(a.ts||0)>=limite).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).slice(0,4000);
-    vivos.forEach((a,i)=>{a.id=i+1;});sa(vivos);return vivos;
+    vivos.forEach((a,i)=>{a.id=i+1;delete a._act;delete a._tit;delete a._clv;});sa(vivos);return vivos;
   }
   async function cargarDesdeServidor(){
     const limite=Date.now()-RSS_DIAS*864e5,arts=(await cargarArts()).slice(),srv=await leerServidor();
-    const n=srv.hem?mezclar(arts,srv.hem.articulos):0;if(n)guardarArts(arts,limite);return {n,srv};
+    const n=srv.hem?mezclar(arts,srv.hem.articulos):0,act=arts.some(a=>a._act);arts.forEach(a=>delete a._act);if(n||act)guardarArts(arts,limite);return {n,srv};
   }
   async function sincronizarTodo(){
     const msg=document.getElementById("rss-msg");const avisa=t=>{if(msg)msg.textContent=t;};
@@ -535,12 +540,16 @@
       return jr({ok:true,meta:m,fragmentos:frags});
     }
 
-    if(isRssCart()&&!ga().length&&!window._adbSrvCargado){window._adbSrvCargado=true;try{await cargarDesdeServidor();}catch(e){}}
+    if(isRssCart()&&!window._adbSrvCargado&&(!ga().length||ga().some(x=>Number(x.txtv||0)<2))){window._adbSrvCargado=true;try{await cargarDesdeServidor();}catch(e){}}
     if(isRssCart()){
       const arts=ga().slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));arts.forEach((a,i)=>{a.id=i+1;});
       const lt=(u.searchParams.get("letra")||"").trim().toUpperCase();window._adbLetraCat=lt,q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       let res=arts.filter(a=>!isObraLeida(a.id));
-      if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
+      // Índice de noticias: letra del TÍTULO de la noticia (por defecto) o del MEDIO; se ignoran signos iniciales (¿ ¡ « ")
+      const ordRss=u.searchParams.get("orden")==="medio"?"medio":"noticia";
+      const letraDe=t=>{const k=normStr(t).replace(/^[^A-Z0-9]+/,"");return /^[A-Z]/.test(k)?k[0]:"#";};
+      res.forEach(a=>{a._tit=fichaNoticia(a).titulo;a._clv=ordRss==="medio"?String(a.medio||""):a._tit;});
+      if(lt)res=res.filter(a=>letraDe(a._clv)===lt);
       if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
     if(p==="/api/exportar_obra"){
@@ -555,7 +564,12 @@
       const meta={id:a.id,titulo:fn.titulo,autor:fn.medio,anno:fn.pub,idioma:idi,letra:"",licencia:"Copia privada para lectura personal · © "+fn.medio,uso_permitido:"lectura",cita:fn.medio+" — «"+fn.titulo+"»"+(fn.pub?" ("+fn.pub+")":""),ficha:fn.ficha};
       return jr({ok:true,meta,fragmentos:pars.map((x,i)=>({indice:i+1,cap:"",texto:x,sha256:""}))});
     }
-    if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:(fStr?fStr+" · ":"")+a.medio,titulo:a.titulo,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
+    if(p==="/api/catalogo"){window._adbRssState=null;
+      const cmp=(x,y)=>String(x).localeCompare(String(y),"es",{sensitivity:"base",ignorePunctuation:true});
+      if(ordRss==="medio")res.sort((x,y)=>cmp(x.medio,y.medio)||(Number(y.ts)||0)-(Number(x.ts)||0));
+      else if(lt)res.sort((x,y)=>cmp(x._tit,y._tit));
+      else res.sort((x,y)=>(Number(y.ts)||0)-(Number(x.ts)||0));
+      return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:ordRss==="medio"?String(a.medio||"")+(fStr?" · "+fStr:""):(fStr?fStr+" · ":"")+a.medio,titulo:a._tit,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
       if(p==="/api/buscar"){
         if(isRssCart()){
             // Mismo orden e ids que /api/catalogo y /api/leer_obra del cartucho RSS (más nuevas primero)

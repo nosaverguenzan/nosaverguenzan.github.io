@@ -24,7 +24,8 @@ DIAS = 30
 MAX_PAGINAS = 8
 MAX_TEXTO = 8000          # caracteres de texto completo por noticia (el JSON se descarga en el móvil)
 MAX_NOTICIAS = 3000
-MAX_COMPLETOS = 40        # textos completos nuevos por ejecución (servicio externo, con pausa)
+MAX_COMPLETOS = 160       # artículos por ejecución a los que se les extrae el cuerpo completo
+TXT_VERSION = 2           # sube si cambia el extractor: las noticias guardadas se vuelven a limpiar poco a poco
 TIMEOUT = 25
 UA = "Mozilla/5.0 (compatible; LaImprentaRSS/1.0; +https://nosaverguenzan.org/imprenta/)"
 LECTOR = os.environ.get("LECTOR_TEXTO", "https://r.jina.ai/")
@@ -236,17 +237,106 @@ def recoger_fuente(fuente, vistos_previos, limite):
     return est, nuevas
 
 
-def texto_completo(link):
-    if not link or not re.match(r"https?://", link):
-        return ""
+class _Articulo(html.parser.HTMLParser):
+    """Extractor tipo «modo lectura»: se queda con el contenedor que reúne más texto en <p>,
+    y descarta menús, cabecera, pie, formularios, scripts y bloques de «relacionados»."""
+    FUERA = {"script", "style", "noscript", "nav", "header", "footer", "aside", "form", "button", "svg", "iframe", "select", "figure"}
+    MALAS = re.compile(r"(menu|nav|footer|header|sidebar|related|relacionad|comment|comentari|share|compart|social|newsletter|suscri|subscribe|cookie|banner|publi|advert|promo|widget|breadcrumb|tags|etiquetas|author-box|login|modal|popup)", re.I)
+    BUENAS = re.compile(r"(article|content|entry|post|body|cuerpo|texto|noticia)", re.I)
+    VACIOS = {"br", "img", "hr", "meta", "link", "input", "source", "wbr", "col", "area", "base", "embed", "param", "track"}
+    BLOQUE = ("p", "blockquote", "h2", "h3")
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.pila, self.fuera, self.parr, self.buf, self.en_p, self.sig = [], 0, [], [], 0, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VACIOS:
+            if tag == "br" and self.en_p:
+                self.buf.append("\n")
+            return
+        a = dict(attrs)
+        marca = " ".join(filter(None, [a.get("class") or "", a.get("id") or "", a.get("role") or ""]))
+        excluir = tag in self.FUERA or (tag in ("div", "section", "ul", "ol") and bool(self.MALAS.search(marca)) and not self.BUENAS.search(marca))
+        self.sig += 1
+        self.pila.append((tag, self.sig, excluir, tag == "article" or "articleBody" in (a.get("itemprop") or "")))
+        if excluir:
+            self.fuera += 1
+        if tag in self.BLOQUE and not self.fuera:
+            self.en_p += 1
+            self.buf = []
+
+    def handle_endtag(self, tag):
+        if tag in self.VACIOS or not any(x[0] == tag for x in self.pila):
+            return
+        while self.pila:
+            t, ident, excl, art = self.pila.pop()
+            if excl:
+                self.fuera -= 1
+            if t in self.BLOQUE and self.en_p and not self.fuera:
+                self.en_p -= 1
+                txt = re.sub(r"[ \t]+", " ", "".join(self.buf)).strip()
+                padre = self.pila[-1][1] if self.pila else 0
+                if txt:
+                    self.parr.append((padre, t, txt, any(x[3] for x in self.pila)))
+            if t == tag:
+                break
+
+    def handle_data(self, d):
+        if self.en_p and not self.fuera:
+            self.buf.append(d)
+
+
+BASURA = re.compile(r"^(suscr[ií]bete|hazte soci|dona\b|comparte|compartir|lee también|leer más|te puede interesar|relacionad|etiquetas|publicidad|cookies|acepto|iniciar sesión|copiar enlace|whatsapp|telegram|facebook|twitter|bluesky|mastodon|share|subscribe|read more|related|advertisement)", re.I)
+
+
+def extraer_articulo(htm):
+    p = _Articulo()
     try:
-        t = traer(LECTOR + link)
+        p.feed(htm)
+        p.close()
     except Exception:
+        pass
+    puntos = {}
+    for padre, t, txt, art in p.parr:
+        if t == "p" and len(txt) >= 40:
+            puntos[padre] = puntos.get(padre, 0) + len(txt) * (1.5 if art else 1)
+    if not puntos:
         return ""
+    mejor = max(puntos, key=puntos.get)
+    trozos = [txt for padre, t, txt, art in p.parr if padre == mejor and not BASURA.match(txt) and (t != "p" or len(txt) >= 25)]
+    return "\n\n".join(dict.fromkeys(trozos))
+
+
+def limpiar_markdown_lector(t):
+    """Limpia la salida del servicio externo (si el extractor propio falla): fuera menús, enlaces sueltos y cabeceras."""
     t = re.split(r"Markdown Content:", t, flags=re.I)[-1]
     t = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", t)
     t = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", t)
-    return t.strip()
+    buenos = []
+    for linea in t.split("\n"):
+        l = linea.strip().lstrip("#>*-+ ").strip()
+        if len(l) < 60 or BASURA.match(l) or re.match(r"^(Title|URL Source|Published Time):", l):
+            continue
+        buenos.append(l)
+    return "\n\n".join(dict.fromkeys(buenos))
+
+
+def texto_completo(link):
+    if not link or not re.match(r"https?://", link):
+        return ""
+    t = ""
+    try:
+        t = extraer_articulo(traer(link))
+        if len(t) >= 300:
+            return t
+    except Exception:
+        pass
+    try:
+        t2 = limpiar_markdown_lector(traer(LECTOR + link))
+        return t2 if len(t2) > len(t) else t
+    except Exception:
+        return t
 
 
 def cargar_previa(origen):
@@ -289,28 +379,37 @@ def main():
             nuevas.extend(ns)
             log(("✓" if est["ok"] else "✗"), est["nombre"], f"+{len(ns)}", est["error"])
 
-    # Texto completo solo para las noticias nuevas que llegan resumidas
-    cortas = sorted([n for n in nuevas if len(n["texto"]) < 900 and n["link"]], key=lambda n: -n["ts"])[:MAX_COMPLETOS]
-    for n in cortas:
-        t = texto_completo(n["link"])
-        if len(t) > len(n["texto"]):
-            n["fullTxt"] = t
-        time.sleep(1.2)
-
     for n in nuevas:
         k = clave(n["link"]) or n["titulo"].lower()
         if k in por_clave:
             continue
-        full = (n.get("fullTxt") or n["texto"] or n["titulo"])[:MAX_TEXTO]
         por_clave[k] = {"ts": n["ts"], "medio": n["medio"], "autor": n["autor"], "titulo": n["titulo"], "link": n["link"],
-                        "texto": n["texto"][:1200], "fullTxt": full,
-                        "sha256": hashlib.sha256((n["medio"] + "|" + n["titulo"] + "|" + full).encode("utf-8")).hexdigest()}
+                        "texto": n["texto"][:1200], "fullTxt": (n["texto"] or n["titulo"])[:MAX_TEXTO],
+                        "txtv": TXT_VERSION if len(n["texto"]) >= 900 else 0}
+
+    # Cuerpo completo para las noticias que llegan resumidas, y re-limpieza de las guardadas con el extractor antiguo
+    pend = sorted([x for x in por_clave.values() if int(x.get("ts") or 0) >= limite and int(x.get("txtv") or 0) < TXT_VERSION and x.get("link")],
+                  key=lambda x: -int(x["ts"]))[:MAX_COMPLETOS]
+
+    def completar(x):
+        t = texto_completo(x["link"])
+        if len(t) >= 300 or len(t) > len(x.get("fullTxt") or ""):
+            x["fullTxt"] = t[:MAX_TEXTO]
+        elif not x.get("fullTxt"):
+            x["fullTxt"] = (x.get("texto") or x["titulo"])[:MAX_TEXTO]
+        x["txtv"] = TXT_VERSION
+
+    with cf.ThreadPoolExecutor(max_workers=6) as ex:
+        list(ex.map(completar, pend))
+    log(f"Cuerpo de artículo extraído para {len(pend)} noticias")
+    for x in por_clave.values():
+        x["sha256"] = hashlib.sha256((x["medio"] + "|" + x["titulo"] + "|" + x["fullTxt"]).encode("utf-8")).hexdigest()
 
     arts = sorted((x for x in por_clave.values() if int(x.get("ts") or 0) >= limite), key=lambda x: -int(x["ts"]))[:MAX_NOTICIAS]
     os.makedirs(a.salida, exist_ok=True)
     gen = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with open(os.path.join(a.salida, "hemeroteca.json"), "w", encoding="utf-8") as f:
-        json.dump({"generado": gen, "dias": DIAS, "total": len(arts), "articulos": arts}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"generado": gen, "dias": DIAS, "txt_version": TXT_VERSION, "total": len(arts), "articulos": arts}, f, ensure_ascii=False, separators=(",", ":"))
     orden = {fu["url"]: i for i, fu in enumerate(fuentes)}
     estados.sort(key=lambda e: orden.get(e["url"], 999))
     with open(os.path.join(a.salida, "estado_fuentes.json"), "w", encoding="utf-8") as f:
