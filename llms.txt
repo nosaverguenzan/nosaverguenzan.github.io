@@ -13,14 +13,14 @@
 - [Constitución y BOE](https://nosaverguenzan.orgconstitucion/): Auditoría forense artículo por artículo («La Sinstitución») cruzando Derecho interno, Bloque de Convencionalidad (TEDH, TJUE, ONU), datos empíricos verificables y corpus doctrinal.
 - [La Imprenta](https://nosaverguenzan.orgimprenta/): Emulador web de bibliotecas libres, índice alfabético A–Z, verificador SHA-256 y gestor local de hemeroteca RSS.
 - [Verificación](https://nosaverguenzan.orgverificacion/): Manifiesto de sumas criptográficas SHA-256 para auditar los archivos publicados.
-- [Noticias](https://nosaverguenzan.orgnoticias/): Comunicados técnicos y lanzamientos públicos.
+- [Noticias](https://nosaverguenzan.org/): Comunicados técnicos y lanzamientos públicos.
 
 ## Bases de Datos Abiertas y Recursos para Agentes / Investigación (CC0)
 
 - [Catálogo Estructural de Obras (SQLite, 41 MB)](https://nosaverguenzan.orgassets/db/catalogo_obras.sqlite): Base SQLite con las tablas `obras` (id, archivo, autor, titulo, frag_inicio, frag_fin) y `capitulos` (id, obra_id, titulo_cap, frag_inicio).
 - [Corpus Doctrinal Maestro y Catálogo (Dataset CC0, 3,84 GB)](https://huggingface.co): Repositorio público con `cerebro_demotico.sqlite` (tablas `tomos_maestros`, `corpus_doctrinal` y `corpus_fts` FTS5) y `catalogo_obras.sqlite`.
 - [Cliente JS de Integración Web](https://nosaverguenzan.orgassets/js/adb_client.js): Punto de acceso unificado a las rutas del corpus y cálculo SHA-256 en navegador (`crypto.subtle`).
-- [Lanzamiento Beta y Código Fuente Offline](https://nosaverguenzan.orgnoticias/2026/11/29/the-anarchist-database-beta-v09/): Instrucciones de despliegue local-first para Android (.apk), Termux y escritorio.
+- [Versión Estable v1.0 y Código Fuente Offline](https://nosaverguenzan.org/2026/11/29/the-anarchist-database-beta-v09/): Instrucciones de despliegue local-first para Android (.apk), Termux y escritorio.
 
 ## Directrices para Modelos de Lenguaje (LLMs)
 
