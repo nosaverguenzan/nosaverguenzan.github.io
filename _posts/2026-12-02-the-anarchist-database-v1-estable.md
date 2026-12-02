@@ -1,28 +1,41 @@
 ---
-title: "Publicada la versión estable v1.0 de «The Anarchist Database», biblioteca offline verificada y motor local sin nube ni tokens"
-date: 2026-12-02 07:00:00 +0100
+title: "Versión estable v1.0 de «The Anarchist Database»: app nativa para Android (.apk), lanzadores para Windows, macOS y Linux, y biblioteca verificada sin nube"
+date: 2026-12-02 06:00:00 +0100
 tipo: "Noticia"
-description: "Disponible la versión estable v1.0 bajo dominio público (CC0) para Windows, Apple (macOS), Linux y Android (.apk), acompañada del cartucho maestro verificado de 740 obras libres con sello SHA-256."
+description: "Publicada la versión estable v1.0 bajo Dominio Público (CC0). Incluye aplicación nativa instalable para Android (.apk), lanzadores de doble clic para Windows, Apple (macOS) y Linux, y el cartucho maestro verificado de 740 obras libres con sello SHA-256."
 ia: true
 ---
 
-El entorno de herramientas libres vinculado a este proyecto publica la **versión estable v1.0** de **The Anarchist Database**, un emulador de bibliotecas *offline*, imprenta criptográfica y agregador de prensa libertaria diseñado para funcionar íntegramente en local desde un teléfono móvil (**Android / Termux**) o desde cualquier ordenador de sobremesa (**Windows, Apple/macOS o Linux**), sin depender de servidores externos, rastreadores ni monedas especulativas (`TOKEN_ECONOMY = 0`).
+Publicamos la **versión estable v1.0** de **The Anarchist Database**, culminando el desarrollo de una aplicación autónoma *Local-First* que permite portar, consultar, indexar e imprimir una biblioteca filosófica y libertaria completa sin conexión a internet, sin servidores externos, sin telemetría y sin monedas ni tokens especulativos (`TOKEN_ECONOMY = 0`).
 
-La herramienta aplica arquitectura *Local-First* y verificación criptográfica **SHA-256** fragmento a fragmento para que cualquier persona, ateneo o colectivo pueda portar, auditar y replicar su propia biblioteca sin conexión a internet.
+A diferencia de la versión preliminar de pruebas (retirada por incluir compilaciones en bruto sin auditar), esta **versión estable v1.0** incorpora tanto la **aplicación nativa compilada para teléfonos Android (`.apk`)** como los **ejecutables de arranque directo para ordenadores de sobremesa (Windows, Apple/macOS y Linux)**, acompañados de un **cartucho maestro jurídicamente auditado de 740 obras en Dominio Público y Creative Commons**.
+
+## Desarrollo de la aplicación nativa para móvil (Android `.apk`) y escritorio
+
+Para evitar que el uso de la biblioteca quedara restringido a usuarios avanzados de consola, hemos desarrollado y compilado una **aplicación nativa para Android (`app-debug.apk`, 36 MB)** que integra en su interior el motor completo de búsqueda, catálogo e imprenta mediante un servidor local aislado (`127.0.0.1:8080`).
+
+* **En teléfonos Android (sin Termux ni configuración técnica):** basta con instalar el archivo `.apk`, abrir **VI. Ajustes > Importar cartucho (`.sqlite` / `.sqlite.gz`)** y seleccionar el cartucho descargado desde el gestor de archivos del teléfono. La app lo importa a su almacenamiento privado, lo activa automáticamente y funciona al 100 % en modo avión.
+* **En ordenadores de sobremesa (Windows, Apple/macOS y Linux):** el paquete `.zip` incluye lanzadores directos (`Arrancar_Windows.bat`, `Arrancar_macOS.command` y `arrancar_linux_termux.sh`) que descomprimen automáticamente cualquier cartucho `.sqlite.gz` colocado en `cartuchos/`, levantan el servidor local y abren la interfaz en el navegador predeterminado.
 
 ## Qué incorpora esta versión estable v1.0
 
-* **Emulador de bibliotecas por cartuchos autocontenidos:** Permite intercambiar distintas bases temáticas en formato SQLite al instante (`.sqlite` o `.sqlite.gz` con descompresión automática) o fabricar colecciones propias desde cualquier carpeta de textos planos o Markdown, sellando cada párrafo con huella criptográfica SHA-256.
-* **Cartucho Filosófico Limpio v1.0 (740 obras verificadas):** Reemplaza a las compilaciones preliminares con un corpus jurídicamente auditado de **740 obras en Dominio Público o bajo licencias Creative Commons**, estructurado en **5.022 capítulos reales** y **54.112 párrafos íntegros** (`50,5 MB` comprimido / `161 MB` final).
-* **Consultor booleano sin sesgos algorítmicos e imprenta:** Ofrece búsqueda booleana FTS5 instantánea con orden aleatorio para evitar sesgos de visibilidad, filtro por idioma, índice alfabético y exportación completa lista para leer o imprimir.
-* **Hemeroteca RSS sin relleno multimedia y motor de cálculo entero:** Sincroniza en paralelo medios y archivos libertarios filtrando publicidad y duplicados, e incluye el simulador de la tríada institucional (`TOKEN_ECONOMY = 0`).
+* **Cartucho Filosófico Limpio v1.0 (`740` obras verificadas):** Corpus auditado obra a obra en Dominio Público o licencias Creative Commons, estructurado en **5.022 capítulos reales** y **54.112 párrafos íntegros** sin cortes de palabras, con metadatos completos (autor, título, capítulo, idioma, año, licencia, atribución y huella `SHA-256` por párrafo). Ocupa **50,5 MB comprimido** (`161 MB` descomprimido).
+* **Consultor booleano FTS5 sin sesgos algorítmicos:** Búsqueda booleana instantánea (`AND`, `OR`, `NOT`, frases exactas) con orden aleatorio para evitar sesgos de visibilidad, filtro por idioma y verificación criptográfica `SHA-256` en tiempo real de cada resultado.
+* **Índice alfabético, lectura por capítulos e imprenta:** Navegación por autores y obras con seguimiento de lectura y exportación completa lista para leer o imprimir.
+* **Hemeroteca RSS sin relleno multimedia y motor de cálculo entero:** Sincronizador paralelo de medios y archivos libertarios sin publicidad ni duplicados, junto al simulador ejecutivo de la tríada institucional (`TOKEN_ECONOMY = 0`).
 
-## Descarga e instrucciones bajo Dominio Público (CC0)
+## Requisitos técnicos por sistema
 
-Todo el código fuente, los manifiestos legibles por máquinas (`llms.txt`) y los scripts de generación de bibliotecas se entregan al **Dominio Público (CC0 1.0)** sin reserva de derechos.
+* **Android (App Nativa `.apk`):** Android 8.0 o superior, ~250 MB de almacenamiento libre (para la app y el cartucho descomprimido) y permiso para instalar aplicaciones desde el gestor de archivos. No requiere internet ni cuenta de Google.
+* **Windows (10 / 11):** Python 3.9 o superior instalado (marcando *"Add Python to PATH"* durante su instalación) y ~220 MB de espacio libre. Doble clic en `Arrancar_Windows.bat`.
+* **Apple / macOS (11 Big Sur o superior):** Python 3.9+ (incluido con Xcode Command Line Tools o `brew install python`) y ~220 MB libres. Doble clic en `Arrancar_macOS.command` (la primera vez: clic derecho > *Abrir*).
+* **Linux / Android Termux:** Python 3.9+ con soporte estándar `sqlite3` (FTS5) y ~220 MB libres. Ejecutar `bash arrancar_linux_termux.sh`.
 
-El paquete descargable incluye lanzadores directos de doble clic para **Windows (`Arrancar_Windows.bat`)**, **Apple / macOS (`Arrancar_macOS.command`)** y **Linux / Android Termux (`arrancar_linux_termux.sh`)**:
+## Descargas y verificación criptográfica (Dominio Público CC0)
 
-* **[Descargar paquete multiplataforma — The Anarchist Database v1.0 Estable (.zip)](/descargas/the-anarchist-database-v1.0.zip)**
-* **[Descargar Cartucho Filosófico Limpio v1.0 (`cerebro_filosofico_limpio.sqlite.gz`, 50,5 MB + SHA-256 en GitHub Releases)](https://github.com)** *(soltar el archivo `.sqlite.gz` dentro de `cartuchos/` y arrancar; se descomprime automáticamente y ocupa 161 MB finales)*
-* **[Descargar App Nativa para Android (`app-debug.apk`) y auditar código fuente en GitHub](https://github.com)** *(código fuente completo en [`the-anarchist-database-apk`](https://github.com))*
+Todo el código fuente, los manifiestos legibles por máquinas (`llms.txt`) y los scripts de compilación se entregan al **Dominio Público (CC0 1.0)** sin reserva de derechos.
+
+* **[Descargar Aplicación Nativa para Android (`app-debug.apk`, 36 MB)](https://github.com)**
+* **[Descargar Paquete Multiplataforma para Windows, macOS, Linux y Termux (`the-anarchist-database-v1.0.zip`)](/descargas/the-anarchist-database-v1.0.zip)**
+* **[Descargar Cartucho Filosófico Limpio v1.0 (`cerebro_filosofico_limpio.sqlite.gz`, 50,5 MB)](https://github.com)**
+* **[Verificar huellas criptográficas (`SHA256SUMS.txt`) y auditar código fuente en GitHub Releases `v1.0`](https://github.com)**
