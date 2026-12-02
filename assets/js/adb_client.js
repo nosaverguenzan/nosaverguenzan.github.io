@@ -1,7 +1,7 @@
 window.ADB_CORPUS = {
-  baseUrl: "https://huggingface.co",
-  catalogoUrl: "https://huggingface.co/catalogo_obras.sqlite",
-  cerebroUrl: "https://huggingface.co/cerebro_demotico.sqlite",
+  baseUrl: "https://github.com",
+  catalogoUrl: "/assets/db/catalogo_global.json?v=41",
+  cerebroUrl: "https://github.com/cerebro_filosofico_limpio.sqlite.gz",
   async sha256Hex(texto) {
     const buf = new TextEncoder().encode(texto);
     const hash = await crypto.subtle.digest("SHA-256", buf);

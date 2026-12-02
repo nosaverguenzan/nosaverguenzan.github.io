@@ -31,7 +31,7 @@ async function openBloque(bNum) {
   if (curBNum === bNum && curDb) return curDb;
   if (curDb) { try { curDb.close(); } catch (e) {} curDb = null; curBNum = -1; }
   const pad = String(bNum).padStart(3, "0");
-  const url = "https://huggingface.co" + "/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_" + pad + ".sqlite.gz?download=true";
+  const url = "/assets/db/bloques_adb/bloque_" + pad + ".sqlite.gz?v=41";
   const r = await fetch(url);
   if (!r.ok) return null;
   let buf = await r.arrayBuffer();

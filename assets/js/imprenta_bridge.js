@@ -67,14 +67,14 @@
 
   const _f=window.fetch.bind(window);
   const getSqlMod=()=>sqlModP||(sqlModP=initSqlJs({locateFile:f=>"/assets/js/"+f}));
-  const getCatGlobal=()=>{if(!catGlobalP)catGlobalP=_f("/assets/db/catalogo_global.json?v=30").then(r=>r.ok?r.json():[]).catch(()=>[]);return catGlobalP;};
+  const getCatGlobal=()=>{if(!catGlobalP)catGlobalP=_f("/assets/db/catalogo_global.json?v=41").then(r=>r.ok?r.json():[]).catch(()=>[]);return catGlobalP;};
 
   const getBloqueDb=async(bNum=1)=>{
     const act=getCart();if(customDbs[act])return customDbs[act];
     if(bNum>maxBloque)return null;
     if(blockCache.has(bNum)){const d=blockCache.get(bNum);blockCache.delete(bNum);blockCache.set(bNum,d);return d;}
     const pad=String(bNum).padStart(3,"0");
-    const url=bNum===1?"/assets/db/bloque_001.sqlite?v=12":("https://huggingface.co"+"/datasets/NosAverguenzan/anarchist-db-corpus/resolve/main/bloques_adb/bloque_"+pad+".sqlite.gz?download=true");
+    const url=bNum===1?"/assets/db/bloque_001.sqlite?v=41":("/assets/db/bloques_adb/bloque_"+pad+".sqlite.gz?v=41");
     try{
       const r=await _f(url);
       if(!r.ok){if(r.status===404)maxBloque=Math.min(maxBloque,bNum-1);return null;}
@@ -147,7 +147,7 @@
         pie=document.createElement("button");pie.id="adb-more-bus";pie.type="button";pie.className="btno";
         pie.style.cssText="display:block;width:100%;margin:14px 0;padding:10px;font-weight:bold";
         pie.onclick=async()=>{
-          pie.disabled=true;pie.textContent="Consultando siguiente tomo en Hugging Face...";
+          pie.disabled=true;pie.textContent="Consultando siguiente bloque verificado...";
           try{
             const r=await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+(window._adbColaBusqueda?.length||20));
             const arr=await r.json();
@@ -224,7 +224,7 @@
     if(workerPool)return workerPool;
     const n=calcMaxWorkers();
     workerPool=Array.from({length:n},()=>{
-      const wk=new Worker("/assets/js/imprenta_worker.js?v=40");
+      const wk=new Worker("/assets/js/imprenta_worker.js?v=41");
       wk.onmessage=ev=>{const cb=wPending.get(ev.data.id);if(cb){wPending.delete(ev.data.id);cb(ev.data);}};
       wk.onerror=()=>{};
       return wk;
