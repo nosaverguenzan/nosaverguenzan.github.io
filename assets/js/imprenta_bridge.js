@@ -28,7 +28,7 @@
     {nombre:"Anarchist News",url:"https://anarchistnews.org"+"/rss.xml"},
     {nombre:"Enough is Enough",url:"https://enoughisenough14.org"+"/feed/"},
     {nombre:"Black Rose / Rosa Negra",url:"https://blackrosefed.org"+"/feed/"},
-    {nombre:"Anarchist Federation (UK)",url:"https://www.anarchistfederation.net"+"/feed/"},
+    {nombre:"Anarchist Federation (UK)",url:"https://afed.org.uk"+"/feed/"},
     {nombre:"Organise! Magazine",url:"https://organisemagazine.org.uk"+"/feed/"},
     {nombre:"It's Going Down",url:"https://itsgoingdown.org"+"/feed/"},
     {nombre:"The Final Straw Radio",url:"https://thefinalstrawradio.noblogs.org"+"/feed/"},
@@ -61,6 +61,14 @@
       const seen=new Set(),out=[];
       for(const f of l){const k=keyUrl(f.url),nu=FEED_FIX[k]||f.url,nk=keyUrl(nu);if(seen.has(nk))continue;seen.add(nk);out.push({nombre:f.nombre,url:nu});}
       l=out;localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_fix","77");
+    }
+    if(localStorage.getItem("adb_web_feeds_fix2")!=="82"){
+      // anarchistfederation.net ya no es de la AF (dominio ocupado por otra web): la AF británica está en afed.org.uk
+      const fx={"anarchistfederation.net/feed":"https://afed.org.uk"+"/feed/"},seen=new Set(),out=[];
+      for(const f of l){const nu=fx[keyUrl(f.url)]||f.url,k=keyUrl(nu);if(seen.has(k))continue;seen.add(k);out.push({nombre:f.nombre,url:nu});}
+      l=out;localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_fix2","82");
+      // y las noticias basura que ya trajo esa fuente
+      if(artsCache)sa(artsCache.filter(a=>!/anarchistfederation\.net/i.test(String(a.link||""))));
     }
     if(localStorage.getItem("adb_web_feeds_add")!=="79"){
       const ya=new Set(l.map(f=>keyUrl(f.url)));
@@ -496,6 +504,22 @@
       if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
       if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
+    if(p==="/api/exportar_obra"){
+      // Cada noticia se exporta como un librito: párrafos reales, ficha con medio, fecha y enlace al original
+      const oidQ=Number(u.searchParams.get("oid")||0),titQ=(u.searchParams.get("titulo")||"").trim().toLowerCase();
+      let a=titQ?arts.find(x=>String(x.titulo||"").trim().toLowerCase()===titQ):null;
+      if(!a&&oidQ>0)a=arts[oidQ-1];
+      if(!a)return jr({ok:false});
+      const full=String(a.fullTxt||a.texto||a.titulo||"").replace(/\r/g,"");
+      let pars=full.split(/\n\s*\n+/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+      pars=pars.flatMap(x=>{if(x.length<=1500)return [x];const out=[];let cur="";for(const fr of x.split(/(?<=[.!?…»"])\s+/)){if(cur&&(cur+" "+fr).length>900){out.push(cur);cur=fr;}else cur=cur?cur+" "+fr:fr;}if(cur)out.push(cur);return out;});
+      const d=a.ts?new Date(Number(a.ts)):null,fecha=d?d.toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"}):"";
+      const muestra=(" "+pars.slice(0,6).join(" ")+" ").toLowerCase(),cuenta=r=>(muestra.match(r)||[]).length;
+      const idi=[["es",/ (el|la|los|las|que|de|y|en) /g],["en",/ (the|and|of|to|is|in|that) /g],["de",/ (der|die|und|das|nicht|ist|mit) /g],["fr",/ (le|les|des|et|est|une|dans) /g],["it",/ (il|che|della|di|non|una|per) /g],["pt",/ (não|uma|para|com|os|em|que) /g],["ca",/ (els|les|amb|una|per|que|és) /g]].map(([k,r])=>[k,cuenta(r)]).sort((x,y)=>y[1]-x[1])[0][0];
+      const medio=String(a.medio||"Prensa libre"),autor=(a.autor&&a.autor!==a.medio?a.autor+" · ":"")+medio;
+      const meta={id:a.id,titulo:String(a.titulo||"Noticia"),autor,anno:fecha,idioma:idi,letra:"",licencia:"Copia privada para lectura personal · © "+medio,uso_permitido:"lectura",cita:medio+" — «"+String(a.titulo||"")+"»"+(fecha?" ("+fecha+")":"")+(a.link?". Original: "+a.link:"")};
+      return jr({ok:true,meta,fragmentos:pars.map((x,i)=>({indice:i+1,cap:"",texto:x,sha256:""}))});
+    }
     if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:(fStr?fStr+" · ":"")+a.medio,titulo:a.titulo,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
       if(p==="/api/buscar"){
         if(isRssCart()){

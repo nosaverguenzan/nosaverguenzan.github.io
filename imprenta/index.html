@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=81"></script>
+<script src="/assets/js/imprenta_bridge.js?v=82"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -265,15 +265,12 @@ async function expObra(fmt){
     const slug=tit.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,55)||("obra_"+realId);
     const ex=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const dl=(b,n)=>{
-      // 1) intento automático (Chrome); 2) aviso con botón real: Brave/Android bloquea en silencio las descargas lanzadas tras una espera
-      if(window._adbDlUrl)URL.revokeObjectURL(window._adbDlUrl);
-      const u=window._adbDlUrl=URL.createObjectURL(b);
-      try{const a=document.createElement("a");a.href=u;a.download=n;a.rel="noopener";document.body.appendChild(a);a.click();a.remove();}catch(e){}
+      // Solo descarga por toque: Brave bloquea las descargas lanzadas por script y, tras la primera, también las siguientes
+      const u=URL.createObjectURL(b);setTimeout(()=>URL.revokeObjectURL(u),600000);
       const vis=document.getElementById("vis");let bar=document.getElementById("adb-dl-bar");
       if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.style.cssText="border:2px solid #111;background:#fffbe6;padding:10px;margin:0 0 12px;font-family:sans-serif;font-size:.9rem";vis.insertBefore(bar,vis.children[1]||null);}
-      bar.innerHTML=`<b>Archivo listo:</b> ${ex(n)} (${Math.max(1,Math.round(b.size/1024))} KB)<br><span class="meta">Si no se ha descargado solo, pulsa:</span><br>`;
-      const a2=document.createElement("a");a2.href=u;a2.download=n;a2.className="btn";a2.style.cssText="display:inline-block;margin:6px 6px 0 0;text-decoration:none";a2.textContent="⬇ Descargar";bar.appendChild(a2);
-      try{const f=new File([b],n,{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]})){const sb=document.createElement("button");sb.type="button";sb.className="btno";sb.textContent="Compartir / Abrir con…";sb.onclick=()=>navigator.share({files:[f],title:n}).catch(()=>{});bar.appendChild(sb);}}catch(e){}
+      bar.innerHTML=`<b>Listo:</b> ${ex(n)} <span class="meta">(${Math.max(1,Math.round(b.size/1024))} KB)</span><br>`;
+      const a2=document.createElement("a");a2.href=u;a2.download=n;a2.className="btn";a2.style.cssText="display:inline-block;margin:8px 6px 0 0;text-decoration:none;font-size:1rem;padding:10px 16px";a2.textContent="⬇ Descargar "+(n.split(".").pop()||"").toUpperCase();bar.appendChild(a2);
       const cb=document.createElement("button");cb.type="button";cb.className="btno";cb.textContent="✕";cb.title="Cerrar";cb.onclick=()=>bar.remove();bar.appendChild(cb);
       bar.scrollIntoView({behavior:"smooth",block:"center"});
     };
@@ -348,6 +345,6 @@ body>*:not(#adb-print){display:none!important}
       dl(new Blob([...ls,...cs,eo],{type:"application/epub+zip"}),slug+".epub");
     }
   }catch(e){alert("No se pudo exportar ("+fmt.toUpperCase()+"): "+(e&&e.message||e));
-  }finally{if(st)st.textContent=prev;setTimeout(()=>{window._expLock=false;},800);}
+  }finally{if(st)st.textContent=prev;window._expLock=false;}
 }
 </script>
