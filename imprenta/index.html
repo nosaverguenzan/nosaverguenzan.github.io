@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=77"></script>
+<script src="/assets/js/imprenta_bridge.js?v=78"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -205,12 +205,14 @@ async function syncAllRss(){
     clearTimeout(timer);
     const d = await r.json();
     const n = Number(d.nuevos ?? d.added ?? d.insertados ?? 0);
-    if(r.ok && n > 0){
+    const fall = Array.isArray(d.fuentes_sin_respuesta) && d.fuentes_sin_respuesta.length ? " · Sin respuesta: " + d.fuentes_sin_respuesta.join(", ") : "";
+    const tot = d.total != null ? " · " + d.total + " noticias de los últimos 30 días en la hemeroteca" : "";
+    if(r.ok){
       setEstado("btn-sync-rss","st-ok");
-      if(msg) msg.textContent="Éxito: +" + n + " artículos nuevos añadidos.";
+      if(msg) msg.textContent=(n > 0 ? "Éxito: +" + n + " noticias nuevas" : "Sin noticias nuevas desde la última sincronización") + tot + fall + ".";
     } else {
       setEstado("btn-sync-rss","st-err");
-      if(msg) msg.textContent= r.ok ? "Completado sin artículos nuevos (0 añadidos)." : "Error al sincronizar.";
+      if(msg) msg.textContent="Error al sincronizar.";
     }
     cargarFeeds();
   } catch(e) {
@@ -257,15 +259,18 @@ async function expObra(fmt){
       ifr.onload=()=>setTimeout(()=>{ifr.contentWindow.focus();ifr.contentWindow.print();},250);return;
     }
     if(fmt==="epub"){
-      const xh=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org"><head><meta charset="utf-8"/><title>${ex(tit)}</title><style>body{font-family:serif;line-height:1.5}.f{border:1px solid #444;padding:.6em;margin:.6em 0 1.2em;font-size:.85em}.s{font-size:.68em;color:#666;font-family:monospace}</style></head><body><h1>${ex(tit)}</h1><div class="f"><b>Autor:</b> ${ex(aut)} · <b>Año:</b> ${ex(ann)} · <b>Idioma:</b> ${ex(idm)}<br/><b>Licencia:</b> ${ex(lic)} (${ex(uso)}) · <b>Obra:</b> #${realId}<br/><b>Cita:</b> ${ex(cit)}</div>${ps.map(f=>`<p>${ex(f.texto)} <span class="s">[#${f.indice}]</span></p>`).join("\n")}</body></html>`;
+      // URIs de espacios de nombres completos (troceadas a propósito: alguna herramienta recortaba la ruta y el EPUB quedaba inválido)
+      const NS_XH="http://www.w3.org"+"/1999/xhtml",NS_OPF="http://www.idpf.org"+"/2007/opf",NS_DC="http://purl.org"+"/dc/elements/1.1/",NS_OPS="http://www.idpf.org"+"/2007/ops";
+      const xmlOk=s=>String(s||"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"");
+      const xh=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="${NS_XH}"><head><meta charset="utf-8"/><title>${ex(tit)}</title><style>body{font-family:serif;line-height:1.5}.f{border:1px solid #444;padding:.6em;margin:.6em 0 1.2em;font-size:.85em}.s{font-size:.68em;color:#666;font-family:monospace}</style></head><body><h1>${ex(tit)}</h1><div class="f"><b>Autor:</b> ${ex(aut)} · <b>Año:</b> ${ex(ann)} · <b>Idioma:</b> ${ex(idm)}<br/><b>Licencia:</b> ${ex(lic)} (${ex(uso)}) · <b>Obra:</b> #${realId}<br/><b>Cita:</b> ${ex(cit)}</div>${ps.map(f=>`<p>${ex(xmlOk(f.texto))} <span class="s">[#${f.indice}]</span></p>`).join("\n")}</body></html>`;
       const cx=`<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`;
-      const op=`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://idpf.org" unique-identifier="B" version="3.0"><metadata xmlns:dc="http://purl.org"><dc:identifier id="B">adb-${realId}</dc:identifier><dc:title>${ex(tit)}</dc:title><dc:creator>${ex(aut)}</dc:creator><dc:language>${ex(idm!=="—"?idm:"es")}</dc:language><dc:rights>${ex(lic)}</dc:rights><meta property="dcterms:modified">2026-12-02T16:45:00Z</meta></metadata><manifest><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="libro.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`;
-      const nv=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://w3.org" xmlns:epub="http://idpf.org"><head><meta charset="utf-8"/><title>Índice</title></head><body><nav epub:type="toc"><ol><li><a href="libro.xhtml">${ex(tit)}</a></li></ol></nav></body></html>`;
+      const op=`<?xml version="1.0" encoding="UTF-8"?><package xmlns="${NS_OPF}" unique-identifier="B" version="3.0"><metadata xmlns:dc="${NS_DC}"><dc:identifier id="B">adb-${realId}</dc:identifier><dc:title>${ex(tit)}</dc:title><dc:creator>${ex(aut)}</dc:creator><dc:language>${ex(idm!=="—"?idm:"es")}</dc:language><dc:rights>${ex(lic)}</dc:rights><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/,"Z")}</meta></metadata><manifest><item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c" href="libro.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`;
+      const nv=`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="${NS_XH}" xmlns:epub="${NS_OPS}"><head><meta charset="utf-8"/><title>Índice</title></head><body><nav epub:type="toc"><ol><li><a href="libro.xhtml">${ex(tit)}</a></li></ol></nav></body></html>`;
       const ct=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);ct[i]=c;}
       const crc=u=>{let c=0xffffffff;for(let i=0;i<u.length;i++)c=ct[(c^u[i])&0xff]^(c>>>8);return(c^0xffffffff)>>>0;};
       const enc=new TextEncoder(),fs=[{n:"mimetype",d:enc.encode("application/epub+zip")},{n:"META-INF/container.xml",d:enc.encode(cx)},{n:"OEBPS/content.opf",d:enc.encode(op)},{n:"OEBPS/nav.xhtml",d:enc.encode(nv)},{n:"OEBPS/libro.xhtml",d:enc.encode(xh)}];
-      const ls=[],cs=[];let off=0;
-      for(const f of fs){const nb=enc.encode(f.n),cr=crc(f.d),sz=f.d.length,lh=new Uint8Array(30+nb.length),lv=new DataView(lh.buffer);lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,cr,true);lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);lh.set(nb,30);ls.push(lh,f.d);const ch=new Uint8Array(46+nb.length),cv=new DataView(ch.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint32(16,cr,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);cv.setUint16(28,nb.length,true);cv.setUint32(42,off,true);ch.set(nb,46);cs.push(ch);off+=lh.length+sz;}
+      const ls=[],cs=[];let off=0;const hoy=new Date(),dosD=((hoy.getFullYear()-1980)<<9)|((hoy.getMonth()+1)<<5)|hoy.getDate(),dosT=(hoy.getHours()<<11)|(hoy.getMinutes()<<5);
+      for(const f of fs){const nb=enc.encode(f.n),cr=crc(f.d),sz=f.d.length,lh=new Uint8Array(30+nb.length),lv=new DataView(lh.buffer);lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(10,dosT,true);lv.setUint16(12,dosD,true);lv.setUint32(14,cr,true);lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);lh.set(nb,30);ls.push(lh,f.d);const ch=new Uint8Array(46+nb.length),cv=new DataView(ch.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(12,dosT,true);cv.setUint16(14,dosD,true);cv.setUint32(16,cr,true);cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);cv.setUint16(28,nb.length,true);cv.setUint32(42,off,true);ch.set(nb,46);cs.push(ch);off+=lh.length+sz;}
       const cSz=cs.reduce((s,a)=>s+a.length,0),eo=new Uint8Array(22),ev=new DataView(eo.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,fs.length,true);ev.setUint16(10,fs.length,true);ev.setUint32(12,cSz,true);ev.setUint32(16,off,true);
       dl(new Blob([...ls,...cs,eo],{type:"application/epub+zip"}),slug+".epub");
     }

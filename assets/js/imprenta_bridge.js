@@ -2,21 +2,22 @@
   const FK="adb_web_feeds_v12", AK="adb_web_rss_arts_v9", CK="adb_web_cart_v12", PK="adb_web_progreso_v2";
   const REAL_RSS=[
     {nombre:"Ustedes NOS AVERGÜENZAN",url:"https://nosaverguenzan.org"+"/feed.xml"},
-    {nombre:"The Anarchist Library (ES)",url:"https://theanarchistlibrary.org"+"/feed"},
-    {nombre:"The Anarchist Library (EN)",url:"https://theanarchistlibrary.org"+"/feed"},
+    {nombre:"The Anarchist Library",url:"https://theanarchistlibrary.org"+"/feed"},
     {nombre:"Alasbarricadas",url:"https://alasbarricadas.org"+"/noticias/rss.xml"},
-    {nombre:"Todo Por Hacer",url:"https://todoporhacer.org"+"/feed/"},
+    {nombre:"CNT",url:"https://www.cnt.es"+"/feed/"},
     {nombre:"Rojo y Negro (CGT)",url:"https://rojoynegro.info"+"/feed/"},
     {nombre:"Briega",url:"https://briega.org"+"/rss.xml"},
-    {nombre:"El Salto Diario",url:"https://elsaltodiario.com"+"/rss"},
-    {nombre:"CNT",url:"https://cnt.es"+"/feed/"},
+    {nombre:"El Salto Diario",url:"https://www.elsaltodiario.com"+"/general/feed"},
     {nombre:"Portaloaca",url:"https://portaloaca.com"+"/feed/"},
     {nombre:"Regeneración Libertaria",url:"https://regeneracionlibertaria.org"+"/feed/"},
-    {nombre:"CrimethInc. (ES)",url:"https://crimethinc.com"+"/feed"},
+    {nombre:"CrimethInc.",url:"https://crimethinc.com"+"/feed"},
+    {nombre:"Freedom News UK",url:"https://freedompress.org.uk"+"/feed/"},
+    {nombre:"Todo Por Hacer",url:"https://www.todoporhacer.org"+"/feed/"},
     {nombre:"Libcom.org",url:"https://libcom.org"+"/rss.xml"},
-    {nombre:"Freedom News UK",url:"https://freedomnews.org.uk"+"/feed/"},
     {nombre:"Roar Magazine",url:"https://roarmag.org"+"/feed/"}
   ];
+  // Correcciones de URL para listas ya guardadas en el navegador (se aplican una sola vez)
+  const FEED_FIX={"elsaltodiario.com/rss":"https://www.elsaltodiario.com"+"/general/feed","freedomnews.org.uk/feed":"https://freedompress.org.uk"+"/feed/","cnt.es/feed":"https://www.cnt.es"+"/feed/"};
   const CARTS=["bloque_001.sqlite (Catálogo + Corpus Web)","rss_feed.sqlite (Hemeroteca RSS Local)"];
   const customDbs={}, blockCache=new Map();
   let maxBloque=999, sqlModP=null, catGlobalP=null;
@@ -30,10 +31,33 @@
   const isRssCart=()=>getCart()===CARTS.at(1);
   const esCustom=()=>Object.prototype.hasOwnProperty.call(customDbs,getCart());
 
-  const gf=()=>{try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)return p;}}catch(e){}localStorage.setItem(FK,JSON.stringify(REAL_RSS));return REAL_RSS;};
+  const keyUrl=u=>String(u||"").trim().replace(/^https?:\/\/(www\.)?/i,"").replace(/\/+$/,"").toLowerCase();
+  const gf=()=>{
+    let l=null;try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)l=p;}}catch(e){}
+    if(!l){l=REAL_RSS.slice();localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_fix","77");return l;}
+    if(localStorage.getItem("adb_web_feeds_fix")!=="77"){
+      const seen=new Set(),out=[];
+      for(const f of l){const k=keyUrl(f.url),nu=FEED_FIX[k]||f.url,nk=keyUrl(nu);if(seen.has(nk))continue;seen.add(nk);out.push({nombre:f.nombre,url:nu});}
+      l=out;localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_fix","77");
+    }
+    return l;
+  };
   const sf=a=>localStorage.setItem(FK,JSON.stringify(a));
-  const ga=()=>{try{return JSON.parse(localStorage.getItem(AK)||"[]");}catch(e){return[];}};
-  const sa=a=>localStorage.setItem(AK,JSON.stringify(a.slice(0,1000)));
+  let artsCache=null,idbP=null;
+  const idbOpen=()=>idbP||(idbP=new Promise((res,rej)=>{try{const r=indexedDB.open("adb_hemeroteca",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));
+  const idbGet=async k=>{const db=await idbOpen();return new Promise(res=>{const q=db.transaction("kv","readonly").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined);});};
+  const idbPut=async(k,v)=>{const db=await idbOpen();return new Promise((res,rej)=>{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error);});};
+  async function cargarArts(){
+    if(artsCache)return artsCache;
+    let a;try{a=await idbGet("arts");}catch(e){}
+    const viejo=localStorage.getItem(AK);
+    if(!Array.isArray(a)){try{a=JSON.parse(viejo||"[]");}catch(e){a=[];}}
+    artsCache=Array.isArray(a)?a:[];
+    if(viejo){try{await idbPut("arts",artsCache);localStorage.removeItem(AK);}catch(e){}}
+    return artsCache;
+  }
+  const ga=()=>artsCache||[];
+  const sa=a=>{artsCache=a;idbPut("arts",a).catch(()=>{try{localStorage.setItem(AK,JSON.stringify(a.slice(0,300).map(x=>({...x,fullTxt:String(x.fullTxt||"").slice(0,4000)}))));}catch(e){}});};
   const gp=()=>{try{return JSON.parse(localStorage.getItem(PK)||'{"obras":{},"ultima":null}');}catch(e){return {obras:{},ultima:null};}};
   const sp=d=>localStorage.setItem(PK,JSON.stringify(d));
   const isObraLeida=oid=>Boolean(gp().obras[String(oid)]?.completado);
@@ -175,51 +199,113 @@
     };
   });
 
-  async function fetchFullRssBody(link,fallback){
-    if(!link||!link.startsWith("http"))return fallback;
-    try{
-      const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
-      const r=await _f("https://jina.ai"+link,{signal:c.signal});clearTimeout(t);
-      if(r.ok){
-        const body=(await r.text()).split(/Markdown Content:/i).pop().replace(/!\[[^\]]*\]\([^)]*\)/g,"").trim();
-        if(body.length>fallback.length)return body.slice(0,22000);
-      }
-    }catch(e){}
-    return fallback;
-  }
-  async function syncOneFeed(f,arts,seen){
-    let added=0;
-    const proxies=[f.url,"https://allorigins.win"+"/raw?url="+encodeURIComponent(f.url),"https://corsproxy.io"+"/?url="+encodeURIComponent(f.url),"https://codetabs.com"+"/v1/proxy?quest="+encodeURIComponent(f.url)];
-    for(const target of proxies){
+  // ===== Motor RSS v77: proxies corregidos, paginación, autodetección, ventana de 30 días =====
+  const RSS_DIAS=30,RSS_MAX_PAG=8,RSS_MAX_FULL=60,RSS_TIMEOUT=9000;
+  const PROXIES=[
+    u=>u,
+    u=>"https://corsproxy.io"+"/?url="+encodeURIComponent(u),
+    u=>"https://api.allorigins.win"+"/raw?url="+encodeURIComponent(u),
+    u=>"https://api.codetabs.com"+"/v1/proxy?quest="+encodeURIComponent(u)
+  ];
+  const proxyOk={};
+  async function traerTexto(url){
+    const host=(()=>{try{return new URL(url).host;}catch(e){return url;}})();
+    const orden=proxyOk[host]!=null?[proxyOk[host],...PROXIES.keys()].filter((v,i,a)=>a.indexOf(v)===i):[...PROXIES.keys()];
+    for(const i of orden){
       try{
-        const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);
-        const r=await _f(target,{signal:c.signal});clearTimeout(t);
-        if(!r.ok)continue;
-        const tx=await r.text();if(!tx.includes("<item")&&!tx.includes("<entry"))continue;
-        const doc=new DOMParser().parseFromString(tx,"text/xml"),nuevos=[];
-        for(const [idx,it] of Array.from(doc.querySelectorAll("item,entry")).entries()){
-          if(idx>=20)break;
-          const tit=(it.querySelector("title")?.textContent||"").trim();
-          const link=(it.querySelector("link")?.textContent||it.querySelector("link")?.getAttribute("href")||"").trim();
-          const ts=Date.parse((it.querySelector("pubDate,published,updated")?.textContent||"").trim())||Date.now();
-          const rc=(it.querySelector("creator,author > name,author")?.textContent||"").trim();
-          const desc=(it.getElementsByTagNameNS("*","encoded")?.textContent||it.querySelector("content,description,summary")?.textContent||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,18000);
-          if(tit&&!seen.has(tit)){seen.add(tit);nuevos.push({ts,medio:f.nombre,autor:(rc&&rc.length<80?rc:tit),titulo:tit,link,desc:desc||tit});}
-        }
-        for(let i=0;i<nuevos.length;i+=4){
-          const batch=await Promise.all(nuevos.slice(i,i+4).map(async n=>{
-            const full=n.desc.length<900?await fetchFullRssBody(n.link,n.desc):n.desc;
-            const h=await sha256(n.medio+"|"+n.titulo+"|"+full);
-            return {id:0,ts:n.ts,medio:n.medio,autor:n.autor,titulo:n.titulo,link:n.link,texto:n.desc,fullTxt:full,sha256:h};
-          }));
-          arts.push(...batch);added+=batch.length;
-        }
-        return added;
+        const c=new AbortController(),t=setTimeout(()=>c.abort(),RSS_TIMEOUT);
+        const r=await _f(PROXIES[i](url),{signal:c.signal,cache:"no-store"});clearTimeout(t);
+        if(!r.ok)continue;const tx=await r.text();if(!tx||tx.length<40)continue;
+        proxyOk[host]=i;return tx;
       }catch(e){}
     }
-    return added;
+    return "";
   }
-
+  const esFeed=tx=>/<(rss|feed|rdf:RDF)[\s>]/i.test(tx)&&/<(item|entry)[\s>]/i.test(tx);
+  function descubrirFeed(html,base){
+    const m=html.match(/<link[^>]+type=["']application\/(?:rss|atom)\+xml["'][^>]*>/i);if(!m)return "";
+    const h=m[0].match(/href=["']([^"']+)["']/i);if(!h)return "";
+    try{return new URL(h[1].replace(/&amp;/g,"&"),base).href;}catch(e){return "";}
+  }
+  const htmlATexto=h=>{const d=new DOMParser().parseFromString(String(h||"").replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi,"\n\n").replace(/<br\s*\/?>/gi,"\n"),"text/html");return (d.body?.textContent||"").replace(/[ \t]+/g," ").replace(/\n\s*\n\s*/g,"\n\n").trim();};
+  function leerItems(tx,feed){
+    let doc=new DOMParser().parseFromString(tx,"text/xml");
+    if(doc.getElementsByTagName("parsererror").length)doc=new DOMParser().parseFromString(tx,"text/html");
+    const tag=(el,n)=>el.getElementsByTagNameNS("*",n)[0]||el.getElementsByTagName(n)[0]||null;
+    const out=[];
+    for(const it of Array.from(doc.querySelectorAll("item,entry"))){
+      const tit=htmlATexto(tag(it,"title")?.textContent||"").slice(0,300);
+      let link="";const ls=Array.from(it.getElementsByTagNameNS("*","link")).concat(Array.from(it.getElementsByTagName("link")));
+      for(const l of ls){const h=l.getAttribute("href");const rel=l.getAttribute("rel");if(h&&(!rel||rel==="alternate")){link=h;break;}if(!h&&l.textContent.trim()){link=l.textContent.trim();break;}}
+      if(!link)link=(tag(it,"guid")?.textContent||"").trim();
+      const fTxt=(tag(it,"pubDate")||tag(it,"published")||tag(it,"date")||tag(it,"updated"))?.textContent||"";
+      const ts=Date.parse(fTxt.trim())||0;
+      const aut=((tag(it,"creator")||tag(it,"author"))?.textContent||"").replace(/\s+/g," ").trim();
+      const cuerpo=htmlATexto((tag(it,"encoded")||tag(it,"content")||tag(it,"description")||tag(it,"summary"))?.textContent||"");
+      if(tit||cuerpo)out.push({ts,medio:feed.nombre,autor:(aut&&aut.length<80?aut:feed.nombre),titulo:tit||cuerpo.slice(0,90),link,desc:cuerpo});
+    }
+    return out;
+  }
+  const siguientePagina=(url,n)=>url+(url.includes("?")?"&":"?")+"paged="+n;
+  async function syncOneFeed(f,seen,limite,avisar){
+    let url=f.url,tx=await traerTexto(url);
+    if(tx&&!esFeed(tx)){
+      let alt=descubrirFeed(tx,url);
+      if(!alt)alt=url.replace(/\/+$/,"")+"/feed/";
+      const tx2=await traerTexto(alt);if(esFeed(tx2)){url=alt;tx=tx2;}else tx="";
+    }
+    if(!tx)return {nuevos:[],error:true};
+    const nuevos=[],vistosPag=new Set();
+    for(let pag=1;pag<=RSS_MAX_PAG;pag++){
+      if(pag>1){tx=await traerTexto(siguientePagina(url,pag));if(!esFeed(tx))break;}
+      const items=leerItems(tx,f);if(!items.length)break;
+      const firma=items.map(i=>i.link||i.titulo).join("|");if(vistosPag.has(firma))break;vistosPag.add(firma);
+      let masViejo=Infinity;const antes=nuevos.length;
+      for(const it of items){
+        const ts=it.ts||Date.now();masViejo=Math.min(masViejo,ts);
+        if(ts<limite)continue;
+        const k=keyUrl(it.link)||it.titulo.toLowerCase();if(seen.has(k))continue;seen.add(k);
+        nuevos.push({...it,ts});
+      }
+      if(avisar)avisar(nuevos.length);
+      if(masViejo<limite)break;
+      if(pag>1&&nuevos.length===antes)break; // esta página ya estaba en la hemeroteca: lo anterior también
+    }
+    return {nuevos,error:false};
+  }
+  async function textoCompleto(link){
+    if(!link||!/^https?:/i.test(link))return "";
+    try{
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),RSS_TIMEOUT);
+      const r=await _f("https://r.jina.ai"+"/"+link,{signal:c.signal});clearTimeout(t);
+      if(!r.ok)return "";
+      return (await r.text()).split(/Markdown Content:/i).pop().replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").trim();
+    }catch(e){return "";}
+  }
+  async function sincronizarTodo(){
+    const msg=document.getElementById("rss-msg");const avisa=t=>{if(msg)msg.textContent=t;};
+    const arts=(await cargarArts()).slice(),limite=Date.now()-RSS_DIAS*864e5;
+    const seen=new Set(arts.map(a=>keyUrl(a.link)||String(a.titulo||"").toLowerCase()));
+    const feeds=gf(),nuevos=[],fallidas=[];let hechas=0;
+    for(let i=0;i<feeds.length;i+=4){
+      const lote=feeds.slice(i,i+4);
+      const res=await Promise.all(lote.map(f=>syncOneFeed(f,seen,limite,()=>{})));
+      res.forEach((r,j)=>{nuevos.push(...r.nuevos);if(r.error)fallidas.push(lote[j].nombre);});
+      hechas+=lote.length;avisa("Sincronizando fuentes "+hechas+"/"+feeds.length+" · "+nuevos.length+" noticias nuevas…");
+    }
+    // Texto completo solo para las noticias que llegan resumidas
+    const cortas=nuevos.filter(n=>n.desc.length<900&&n.link).sort((a,b)=>b.ts-a.ts).slice(0,RSS_MAX_FULL);
+    for(let i=0;i<cortas.length;i+=4){
+      avisa("Descargando texto completo "+Math.min(i+4,cortas.length)+"/"+cortas.length+"…");
+      await Promise.all(cortas.slice(i,i+4).map(async n=>{const t=await textoCompleto(n.link);if(t.length>n.desc.length)n.full=t.slice(0,30000);}));
+    }
+    for(const n of nuevos){const full=n.full||n.desc||n.titulo;arts.push({id:0,ts:n.ts,medio:n.medio,autor:n.autor,titulo:n.titulo,link:n.link,texto:n.desc.slice(0,1200),fullTxt:full,sha256:await sha256(n.medio+"|"+n.titulo+"|"+full)});}
+    const vivos=arts.filter(a=>Number(a.ts||0)>=limite).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).slice(0,4000);
+    vivos.forEach((a,i)=>{a.id=i+1;});
+    sa(vivos);
+    localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));
+    return {ok:true,nuevos:nuevos.length,total:vivos.length,descartadas_antiguas:arts.length-vivos.length,fuentes_sin_respuesta:fallidas};
+  }
   const calcMaxWorkers=()=>{
     const ramGb=Number(navigator.deviceMemory||4);
     const cores=Number(navigator.hardwareConcurrency||4);
@@ -249,6 +335,7 @@
     const us=typeof inp==="string"?inp:inp.url;
     if(!us.startsWith("/api/"))return _f(inp,ini);
     const u=new URL(us,location.origin),p=u.pathname;
+    await cargarArts();
     const jr=o=>new Response(JSON.stringify(o),{status:200,headers:{"Content-Type":"application/json"}});
 
     if(p==="/api/config"){
@@ -293,7 +380,7 @@
         return jr({ok:true,archivo:cname,obras:n});
       }catch(e){return new Response(JSON.stringify({ok:false,error:String(e&&e.message||e)}),{status:400,headers:{"Content-Type":"application/json"}});}
     }
-    if(p==="/api/sincronizar_rss"){const arts=ga(),seen=new Set(arts.map(a=>a.titulo)),allFeeds=gf();let nuevos=0;for(let i=0;i<allFeeds.length;i+=4){const counts=await Promise.all(allFeeds.slice(i,i+4).map(f=>syncOneFeed(f,arts,seen)));nuevos+=counts.reduce((a,b)=>a+b,0);}arts.sort((a,b)=>(b.ts||0)-(a.ts||0));arts.forEach((a,i)=>{a.id=i+1;});sa(arts);localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));return jr({ok:true,nuevos});}
+    if(p==="/api/sincronizar_rss"){const d=await sincronizarTodo();const m=document.getElementById("rss-msg");if(m)m.textContent="Hemeroteca: "+d.total+" noticias de los últimos 30 días"+(d.fuentes_sin_respuesta.length?" · sin respuesta: "+d.fuentes_sin_respuesta.join(", "):"");return jr(d);}
 
     // Exportación de libros (EPUB/MD/PDF): debe ir FUERA de la rama RSS, si no el cartucho de libros nunca llega aquí
     if(p==="/api/exportar_obra"&&!isRssCart()){
