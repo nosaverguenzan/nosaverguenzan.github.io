@@ -268,14 +268,8 @@
     if(p==="/api/feeds/import_xml"){const xml=new DOMParser().parseFromString(ini.body||"","text/xml"),l=gf(),seen=new Set(l.map(x=>x.url.replace(/\/+$/,"").toLowerCase()));let added=0;xml.querySelectorAll("outline[xmlUrl],outline[xmlurl]").forEach(e=>{const xu=(e.getAttribute("xmlUrl")||e.getAttribute("xmlurl")||"").trim(),xn=(e.getAttribute("title")||e.getAttribute("text")||xu).trim(),k=xu.replace(/\/+$/,"").toLowerCase();if(xu&&!seen.has(k)){seen.add(k);l.push({nombre:xn,url:xu});added++;}});sf(l);return jr({ok:true,added});}
     if(p==="/api/sincronizar_rss"){const arts=ga(),seen=new Set(arts.map(a=>a.titulo)),allFeeds=gf();let nuevos=0;for(let i=0;i<allFeeds.length;i+=4){const counts=await Promise.all(allFeeds.slice(i,i+4).map(f=>syncOneFeed(f,arts,seen)));nuevos+=counts.reduce((a,b)=>a+b,0);}arts.sort((a,b)=>(b.ts||0)-(a.ts||0));arts.forEach((a,i)=>{a.id=i+1;});sa(arts);localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));return jr({ok:true,nuevos});}
 
-    if(isRssCart()){
-      const arts=ga().slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));arts.forEach((a,i)=>{a.id=i+1;});
-      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase();window._adbLetraCat=lt,q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
-      let res=arts.filter(a=>!isObraLeida(a.id));
-      if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
-      if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
-      const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
-      if(p==="/api/exportar_obra"){
+    // Exportación de libros (EPUB/MD/PDF): debe ir FUERA de la rama RSS, si no el cartucho de libros nunca llega aquí
+    if(p==="/api/exportar_obra"&&!isRssCart()){
       const oid=Number(u.searchParams.get("oid"))||0,frag=Number(u.searchParams.get("frag"))||0;
       const titQ=(u.searchParams.get("titulo")||"").trim().toLowerCase();
       const cg=(await getCatGlobal()).slice().sort((a,b)=>Number(a.inicio)-Number(b.inicio));
@@ -305,6 +299,14 @@
       }
       return jr({ok:true,meta:m,fragmentos:frags});
     }
+
+    if(isRssCart()){
+      const arts=ga().slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));arts.forEach((a,i)=>{a.id=i+1;});
+      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase();window._adbLetraCat=lt,q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
+      let res=arts.filter(a=>!isObraLeida(a.id));
+      if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
+      if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
+      const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
     if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:(fStr?fStr+" · ":"")+a.medio,titulo:a.titulo,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
       if(p==="/api/buscar"){
         if(isRssCart()){
@@ -407,15 +409,15 @@
       return jr([]);
     }
     if(p==="/api/catalogo"){
-      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim(),prog=gp().obras||{},all=await getCatGlobal(),seenO=new Set();
+      const lt=(u.searchParams.get("letra")||"").trim().toUpperCase(),q=(u.searchParams.get("q")||"").trim(),prog=gp().obras||{},all=await getCatGlobal(),seenO=new Set();window._adbLetraCat=lt;
       let res=all.filter(o=>{const k=normTxt(o.autor+"|"+o.titulo);if(seenO.has(k))return false;seenO.add(k);return true;}).map(o=>{const st=prog[String(o.id)]||{};return {id:o.id,autor:o.autor,titulo:o.titulo,paginas:o.paginas,completado:Boolean(st.completado),ultimo:Number(st.ultimo||o.inicio)};});
       if(lt)res=res.filter(o=>matchLetra(o.autor,lt));
       if(q)res=res.filter(o=>matchBool(o.autor+" "+o.titulo,q));
       return jr({obras:res.slice(0,1000)});
     }
     if(p==="/api/capitulos"){
-      const oid=Number(u.searchParams.get("obra_id")||0),cg=await getCatGlobal(),ob=cg.find(x=>Number(x.id)===oid),db=await getBloqueDb(ob?ob.bloque:1);
-      try{const st=db.prepare("SELECT c.rowid as id,c.obra_id,c.titulo_cap,COALESCE((SELECT MIN(d.id) FROM corpus_doctrinal d WHERE d.obra_id_real=c.obra_id AND d.indice_fragmento>=c.frag_inicio),c.frag_inicio) as frag_inicio FROM capitulos c WHERE c.obra_id=? ORDER BY c.frag_inicio");st.bind([oid]);const caps=[];while(st.step())caps.push(st.getAsObject());st.free();return jr(caps);}catch(e){return jr([]);}
+      const oid=Number(u.searchParams.get("obra_id")||u.searchParams.get("oid")||0),cg=await getCatGlobal(),ob=cg.find(x=>Number(x.id)===oid),db=await getBloqueDb(ob?ob.bloque:1);
+      try{const st=db.prepare("SELECT c.rowid as id,c.obra_id,c.titulo_cap,COALESCE((SELECT MIN(d.id) FROM corpus_doctrinal d WHERE d.obra_id_real=c.obra_id AND d.indice_fragmento>=c.frag_inicio),c.frag_inicio) as frag_inicio FROM capitulos c WHERE c.obra_id=? ORDER BY c.frag_inicio");st.bind([oid]);const caps=[];while(st.step()){const x=st.getAsObject();x.inicio=x.frag_inicio;x.titulo=x.titulo_cap;caps.push(x);}st.free();return jr(caps);}catch(e){return jr([]);}
     }
     if(p==="/api/buscar"){
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
@@ -503,19 +505,25 @@
       }
       if(db){
         const stO=db.prepare("SELECT rowid as id,* FROM obras WHERE rowid=?");stO.bind([oid]);const o=stO.step()?normObra(stO.getAsObject()):null;stO.free();
-        const rowsAll=[];const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,autor_real,titulo_real,obra_id_real,frag_fin_obra FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id");stF.bind([startId,startId+44]);while(stF.step())rowsAll.push(stF.getAsObject());stF.free();if(Math.ceil((startId+44)/15000)>bNum){const dbNext=await getBloqueDb(bNum+1);if(dbNext){const stN=dbNext.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,autor_real,titulo_real,obra_id_real,frag_fin_obra FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id");stN.bind([startId,startId+44]);while(stN.step())rowsAll.push(stN.getAsObject());stN.free();}}for(const r of rowsAll){
+        const SQL_FR="SELECT id,indice_fragmento,contenido,sha256_fragmento,autor_real,titulo_real,obra_id_real,frag_fin_obra FROM corpus_doctrinal WHERE id BETWEEN ? AND ? ORDER BY id";
+        const leerRango=(dbX)=>{const st=dbX.prepare(SQL_FR);st.bind([startId,startId+44]);const rs=[];while(st.step())rs.push(st.getAsObject());st.free();return rs;};
+        const rowsAll=leerRango(db);
+        // Si el tramo de 45 párrafos cruza al bloque siguiente (15.000 párrafos por bloque), completarlo desde ese bloque
+        if(Math.ceil((startId+44)/15000)>bNum){const dbNext=await getBloqueDb(bNum+1);if(dbNext)rowsAll.push(...leerRango(dbNext));}
+        // Acumular TODOS los párrafos del tramo que pertenecen a la obra en curso (NO declarar frags dentro del bucle: devolvía 1 párrafo por petición)
         const frags=[];let fAut=null,fTit=null,prevOid=o?o.id:null,lastId=startId,lastFin=o?o.frag_fin:0;
-        {if(!fAut&&r.autor_real)fAut=r.autor_real;if(!fTit&&r.titulo_real)fTit=r.titulo_real;
-          const curOid=Number(r.obra_id_real||prevOid||0);let txt=cleanMuse(r.contenido||"");
-          if(prevOid&&curOid&&curOid!==prevOid){break;}
+        for(const r of rowsAll){
+          if(!fAut&&r.autor_real)fAut=r.autor_real;if(!fTit&&r.titulo_real)fTit=r.titulo_real;
+          const curOid=Number(r.obra_id_real||prevOid||0);
+          if(prevOid&&curOid&&curOid!==prevOid)break;
           prevOid=curOid;lastId=Number(r.id||lastId);lastFin=Number(r.frag_fin_obra||lastFin);
-          frags.push({indice:Number(r.id),texto:txt,sha256:String(r.sha256_fragmento||"0".repeat(64))});
+          frags.push({indice:Number(r.id),texto:cleanMuse(r.contenido||""),sha256:String(r.sha256_fragmento||"0".repeat(64))});
         }
         if(frags.length){
-                regLectura(prevOid||oid,lastId,lastFin);
-                return jr({titulo:o?o.titulo:(fTit||"Lectura de corpus"),autor:o?o.autor:(fAut||"Corpus CC0"),fragmentos:frags});
-            }
-        }}
+          regLectura(prevOid||oid,lastId,lastFin);
+          return jr({titulo:o?o.titulo:(fTit||"Lectura de corpus"),autor:o?o.autor:(fAut||"Corpus CC0"),fragmentos:frags});
+        }
+      }
         const ltAct=(window._adbLetraCat||"").trim().toUpperCase();
         const sigOb=cg.find(x=>Number(x.id)>oid&&(!ltAct||String(x.letra||"").toUpperCase()===ltAct));
         if(sigOb){
