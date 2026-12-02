@@ -5,7 +5,17 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=45"></script>
+<script src="/assets/js/imprenta_bridge.js?v=46">
+async function abrirHemerotecaRss(){
+  const sel=document.getElementById("sel-cart");
+  const opt=sel&&Array.from(sel.options).find(o=>o.value.toLowerCase().includes("rss"));
+  const target=opt?opt.value:"rss_feed.sqlite (Hemeroteca RSS Local)";
+  await fetch("/api/cambiar_cartucho?c="+encodeURIComponent(target),{method:"POST"});
+  sessionStorage.setItem("adb_keep_cart","1");
+  sessionStorage.setItem("tabAct","t2");
+  location.reload();
+}
+</script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -83,15 +93,6 @@ setInterval(()=>{const near=(window.innerHeight+window.scrollY)>=document.docume
 function toggle(id){const e=document.getElementById(id);e.style.display=e.style.display==="none"?"block":"none";}
 function tab(id,b){sessionStorage.setItem("tabAct",id);cerrarLector(false);document.querySelectorAll(".pnl").forEach(p=>p.classList.remove("on"));document.querySelectorAll(".tbtn").forEach(x=>x.classList.remove("on"));document.getElementById(id).classList.add("on");if(b)b.classList.add("on");else{const i=["t1","t2","t3","t4","t5","t6"].indexOf(id);if(i>=0)document.querySelectorAll(".tbtn").item(i).classList.add("on");}if(id==="t2")cat();}
 async function initCfg(){const r=await fetch("/api/config"),d=await r.json(),c=d.cfg;document.getElementById("htit").textContent=c.titulo;document.getElementById("hsub").textContent=c.subtitulo;document.documentElement.style.setProperty("--bg",c.skin.bg);document.documentElement.style.setProperty("--fg",c.skin.fg);document.documentElement.style.setProperty("--crd",c.skin.card);document.documentElement.style.setProperty("--fnt",c.skin.fuente);if(c.url_apoyo){const a=document.getElementById("apoyo");a.href=c.url_apoyo;a.style.display="inline-block";}document.getElementById("sel-cart").innerHTML=d.cartuchos.map(x=>`<option value="${x}" ${x===c.cartucho_activo?"selected":""}>${x}</option>`).join("");}
-async function abrirHemerotecaRss(){
-  const sel=document.getElementById("sel-cart");
-  const opt=sel&&Array.from(sel.options).find(o=>o.value.toLowerCase().includes("rss"));
-  const target=opt?opt.value:"rss_feed.sqlite (Hemeroteca RSS Local)";
-  await fetch("/api/cambiar_cartucho?c="+encodeURIComponent(target),{method:"POST"});
-  sessionStorage.setItem("adb_keep_cart","1");
-  sessionStorage.setItem("tabAct","t2");
-  location.reload();
-}
 async function chgCart(c){await fetch("/api/cambiar_cartucho?c="+encodeURIComponent(c),{method:"POST"});location.reload();}
 async function rag(masRes=false){if(!masRes){cerrarLector(false);qRag=document.getElementById("q").value.trim();if(!qRag)return;offRag=0;numCita=0;finRag=false;document.getElementById("res").innerHTML="";}const lg=document.getElementById("lang-q").value;if(loadRag||finRag)return;loadRag=true;const r=await fetch(`/api/buscar?q=${encodeURIComponent(qRag)}&lang=${encodeURIComponent(lg)}&off=${offRag}`),d=await r.json();loadRag=false;if(!d.length){finRag=true;if(!masRes)document.getElementById("res").innerHTML="<p>Sin resultados.</p>";return;}const html=d.map(x=>`<div class="cita"><div style="font-family:sans-serif;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;font-weight:bold">${x.autor}</div><strong style="font-size:1.08rem">${++numCita}. ${x.obra}</strong><div class="meta">${x.fuente&&!x.fuente.startsWith("Cerebro_")?x.fuente+" · ":""}${x.capitulo} · ${x.pagina} · SHA-256: ${x.sha256}</div><div>${x.texto.replace(/</g,"&lt;")}</div><div style="margin-top:8px"><button class="btno" onclick="cp(this)">Copiar</button><button class="btno" onclick="abrirLector(${x.obra_id},${x.cap_inicio},'t1')">${x.tiene_cap?"Ir al capítulo":"Leer desde cita"}</button><button class="btno" onclick="abrirLector(${x.obra_id},${x.obra_inicio},'t1')">Leer obra entera</button></div></div>`).join("");document.getElementById("res").insertAdjacentHTML("beforeend",html);document.getElementById("ncap").style.display="block";document.getElementById("top").style.display="block";offRag+=180;}
 function cp(b){const c=b.closest(".cita");const t=c?c.innerText.split("Copiar").shift().trim():"";const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.left="-9999px";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,99999);document.execCommand("copy");ta.remove();if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});b.textContent="Copiado ✓";setTimeout(()=>b.textContent="Copiar",1500);}
