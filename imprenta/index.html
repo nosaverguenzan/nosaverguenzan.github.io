@@ -5,17 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=50">
-async function abrirHemerotecaRss(){
-  const sel=document.getElementById("sel-cart");
-  const opt=sel&&Array.from(sel.options).find(o=>o.value.toLowerCase().includes("rss"));
-  const target=opt?opt.value:"rss_feed.sqlite (Hemeroteca RSS Local)";
-  await fetch("/api/cambiar_cartucho?c="+encodeURIComponent(target),{method:"POST"});
-  sessionStorage.setItem("adb_keep_cart","1");
-  sessionStorage.setItem("tabAct","t2");
-  location.reload();
-}
-</script>
+<script src="/assets/js/imprenta_bridge.js?v=50"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -108,7 +98,17 @@ function expObra(fmt){if(fmt==="print"){let ifr=document.getElementById("pframe"
 async function audV63(){const r=await fetch("/api/simular_v63");document.getElementById("out3").textContent=JSON.stringify(await r.json(),null,2);}async function sim(){const r=await fetch(`/api/simular_triada?excedente=${document.getElementById("exc").value}&tau=${document.getElementById("tau").value}`);document.getElementById("out3").textContent=JSON.stringify(await r.json(),null,2);}
 async function sha(){const f=document.getElementById("fsha").files.item(0);if(!f)return;const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");document.getElementById("out4").innerHTML=`<strong>${f.name}</strong> (${f.size} bytes)<br>SHA-256: ${h}`;}
 async function crawlRss(){const u=document.getElementById("rss-url").value.trim();if(!u)return;document.getElementById("rss-out").textContent="Crawleando feed...";const r=await fetch("/api/crawlear_rss?url="+encodeURIComponent(u),{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=d.ok?`✓ ${d.nuevos} obras/artículos de "${d.canal}" añadidos a rss_feed.sqlite`:`Error: ${d.error}`;}
-async function purgarRss(){document.getElementById("rss-out").textContent="Purgando artículos vacíos y duplicados...";const r=await fetch("/api/purgar_rss",{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=`✓ Purga completada: ${d.borradas} entradas basura/duplicadas eliminadas.`;}async function syncAllRss(){document.getElementById("rss-out").textContent="Sincronizando en paralelo 27 colectivos y bibliotecas...";const r=await fetch("/api/sincronizar_rss",{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=`✓ Sincronizado: ${d.nuevos} artículos nuevos desde ${d.activos}/${d.total} canales.`;}
+async function purgarRss(){document.getElementById("rss-out").textContent="Purgando artículos vacíos y duplicados...";const r=await fetch("/api/purgar_rss",{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=`✓ Purga completada: ${d.borradas} entradas basura/duplicadas eliminadas.`;}async function abrirHemerotecaRss(){
+  const sel=document.getElementById("sel-cart");
+  const opt=sel&&Array.from(sel.options).find(o=>o.value.toLowerCase().includes("rss"));
+  const target=opt?opt.value:"rss_feed.sqlite (Hemeroteca RSS Local)";
+  await fetch("/api/cambiar_cartucho?c="+encodeURIComponent(target),{method:"POST"});
+  sessionStorage.setItem("adb_keep_cart","1");
+  sessionStorage.setItem("tabAct","t2");
+  location.reload();
+}
+
+async function syncAllRss(){document.getElementById("rss-out").textContent="Sincronizando en paralelo 27 colectivos y bibliotecas...";const r=await fetch("/api/sincronizar_rss",{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=`✓ Sincronizado: ${d.nuevos} artículos nuevos desde ${d.activos}/${d.total} canales.`;}
 initCfg();const st=sessionStorage.getItem("tabAct");if(st&&st!=="t1")tab(st);
 
 function setEstado(id,est){const el=document.getElementById(id);if(!el)return;el.classList.remove("st-idle","st-wait","st-err","st-ok");el.classList.add(est);}
