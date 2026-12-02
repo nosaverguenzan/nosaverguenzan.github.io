@@ -1,0 +1,72 @@
+name: Pruebas automáticas
+# Si algo se rompe, GitHub marca la ejecución en rojo y avisa por correo a quien hizo el cambio.
+#  · python: lector booleano y filtros de citas, servidor de La Sinstitución (con un modelo simulado),
+#            recolector de la hemeroteca y pruebas del motor (tests/test_aduana.py).
+#  · navegador: La Imprenta construida con Jekyll, en Chromium de móvil y con todo lo externo bloqueado
+#            (como Brave en modo estricto): lectura, búsqueda, bloque 1, descargas seguidas EPUB/MD,
+#            PDF limpio, hemeroteca sin proxies e importación de cartuchos.
+#  · vigía (cada día): la web publicada responde y la hemeroteca RSS sigue actualizándose.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Pruebas de Python
+        run: python -m pytest tests --ignore=tests/web --ignore=tests/produccion -q
+
+  navegador:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir la web como GitHub Pages
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar Playwright y Chromium
+        run: |
+          pip install pytest playwright
+          python -m playwright install --with-deps chromium
+      - name: Pruebas de navegador
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" _site
+          python -m http.server 8765 --bind 127.0.0.1 --directory _site > /dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -fs -o /dev/null http://127.0.0.1:8765/imprenta/ && break; sleep 1; done
+          BASE_URL=http://127.0.0.1:8765 python -m pytest tests/web -q
+
+  vigia:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Vigía de la web publicada
+        env:
+          PRODUCCION: "1"
+        run: python -m pytest tests/produccion -q
