@@ -42,3 +42,4 @@ exclude:
   - tests/
   - requirements.txt
   - instalar_motor.sh
+  - tools/

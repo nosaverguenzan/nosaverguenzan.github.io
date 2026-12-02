@@ -6,6 +6,9 @@ on:
     workflows: ["Generar Articulos Constitucion", "Ingesta Diaria BOE", "Vigia Convalidacion RDL (30 dias)"]
     types: [completed]
   workflow_dispatch:
+  schedule:
+    # Hemeroteca RSS: se vuelve a publicar cada 3 horas con las noticias nuevas
+    - cron: "41 */3 * * *"
 permissions:
   contents: read
   pages: write
@@ -24,6 +27,22 @@ jobs:
         with:
           source: ./
           destination: ./_site
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Hemeroteca RSS (descarga en el servidor, sin CORS ni proxies)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" _site
+          python tools/hemeroteca_rss.py --fuentes assets/rss/fuentes.json --salida _site/assets/rss --previa https://nosaverguenzan.org/assets/rss/hemeroteca.json
+      - name: Conservar la hemeroteca publicada si el recolector falló
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" _site
+          mkdir -p _site/assets/rss
+          for f in hemeroteca.json estado_fuentes.json; do
+            if [ ! -s "_site/assets/rss/$f" ]; then curl -fsSL "https://nosaverguenzan.org/assets/rss/$f" -o "_site/assets/rss/$f" || true; fi
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./_site

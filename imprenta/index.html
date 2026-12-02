@@ -5,7 +5,7 @@ title: La Imprenta
 entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=80"></script>
+<script src="/assets/js/imprenta_bridge.js?v=81"></script>
 <style>
 :root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
 #adb-app{font-family:monospace;color:#111}
@@ -112,11 +112,11 @@ initCfg();const st=sessionStorage.getItem("tabAct");if(st&&st!=="t1")tab(st);
 
 function setEstado(id,est){const el=document.getElementById(id);if(!el)return;el.classList.remove("st-idle","st-wait","st-err","st-ok");el.classList.add(est);}
 function estadoFuente(e){if(!e)return "<span title='Sin comprobar' style='color:#888'>○ </span>";return e.ok?"<span title='Responde' style='color:#22a06b'>✓ </span>":"<span title='No responde' style='color:#e85d8a'>✗ </span>";}
-function detalleFuente(e){if(!e||!e.ok||!e.ult)return e&&e.ok===false?"<span class='meta' style='display:block;color:#e85d8a'>No responde (comprobado "+new Date(e.ts).toLocaleDateString("es-ES")+")</span>":"";const dias=Math.floor((Date.now()-e.ult)/864e5);return "<span class='meta' style='display:block'>Última noticia: "+new Date(e.ult).toLocaleDateString("es-ES")+(dias>30?" · <b>inactiva (+30 días)</b>":"")+(e.n?" · "+e.n+" en el feed":"")+"</span>";}
+function detalleFuente(e){const via=e?(e.srv?" · vía servidor":" · desde tu navegador"):"";if(!e||!e.ok||!e.ult)return e&&e.ok===false?"<span class='meta' style='display:block;color:#e85d8a'>No responde"+via+(e.error?" ("+String(e.error).replace(/</g,"&lt;").slice(0,60)+")":"")+"</span>":"";const dias=Math.floor((Date.now()-e.ult)/864e5);return "<span class='meta' style='display:block'>Última noticia: "+new Date(e.ult).toLocaleDateString("es-ES")+(dias>30?" · <b>inactiva (+30 días)</b>":"")+(e.n?" · "+e.n+" en el feed":"")+via+"</span>";}
 async function comprobarFuentes(){
   const b=document.getElementById("btn-chk-rss"),msg=document.getElementById("rss-msg");
   setEstado("btn-chk-rss","st-wait");if(b)b.disabled=true;if(msg)msg.textContent="Comprobando fuentes desde tu navegador…";
-  try{const d=await (await fetch("/api/comprobar_fuentes",{method:"POST"})).json();setEstado("btn-chk-rss","st-ok");if(msg)msg.textContent="Comprobadas "+d.total+" fuentes: "+d.responden+" responden, "+d.fallan+" no responden.";}
+  try{const d=await (await fetch("/api/comprobar_fuentes",{method:"POST"})).json();setEstado("btn-chk-rss","st-ok");if(msg)msg.textContent="Comprobadas "+d.total+" fuentes: "+d.responden+" responden, "+d.fallan+" no responden."+(d.servidor?" Las de la lista oficial las comprueba el servidor cada 3 h (última: "+new Date(d.servidor).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+").":"")+(d.propias?" "+d.propias+" fuentes propias comprobadas desde tu navegador.":"");}
   catch(e){setEstado("btn-chk-rss","st-err");if(msg)msg.textContent="Error al comprobar: "+e.message;}
   finally{if(b)b.disabled=false;cargarFeeds();}
 }
@@ -219,7 +219,7 @@ async function syncAllRss(){
     const d = await r.json();
     const n = Number(d.nuevos ?? d.added ?? d.insertados ?? 0);
     const fall = Array.isArray(d.fuentes_sin_respuesta) && d.fuentes_sin_respuesta.length ? " · Sin respuesta: " + d.fuentes_sin_respuesta.join(", ") : "";
-    const tot = d.total != null ? " · " + d.total + " noticias de los últimos 30 días en la hemeroteca" : "";
+    const tot = (d.total != null ? " · " + d.total + " noticias de los últimos 30 días en la hemeroteca" : "") + (d.servidor ? " (servidor actualizado " + new Date(d.servidor.generado).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) + ")" : " (aún no hay hemeroteca en el servidor)");
     if(r.ok){
       setEstado("btn-sync-rss","st-ok");
       if(msg) msg.textContent=(n > 0 ? "Éxito: +" + n + " noticias nuevas" : "Sin noticias nuevas desde la última sincronización") + tot + fall + ".";

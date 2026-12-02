@@ -319,11 +319,36 @@
       return (await r.text()).split(/Markdown Content:/i).pop().replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").trim();
     }catch(e){return "";}
   }
+  // ===== Hemeroteca del servidor: la genera GitHub Actions (tools/hemeroteca_rss.py) y se lee desde el propio dominio =====
+  async function leerServidor(){
+    const j=async n=>{try{const r=await _f("/assets/rss/"+n+"?t="+Date.now(),{cache:"no-store"});return r.ok?await r.json():null;}catch(e){return null;}};
+    const [hem,est]=await Promise.all([j("hemeroteca.json"),j("estado_fuentes.json")]);
+    const cubiertas=new Set();
+    if(est&&Array.isArray(est.fuentes))for(const f of est.fuentes){cubiertas.add(keyUrl(f.url));if(f.url_final)cubiertas.add(keyUrl(f.url_final));sEst(f.url,{ok:!!f.ok,n:f.n||0,ult:f.ult||0,srv:true,error:f.error||"",generado:est.generado});}
+    return {hem,est,cubiertas};
+  }
+  function mezclar(arts,nuevos){
+    const seen=new Set(arts.map(a=>keyUrl(a.link)||String(a.titulo||"").toLowerCase()));let n=0;
+    for(const a of nuevos||[]){const k=keyUrl(a.link)||String(a.titulo||"").toLowerCase();if(seen.has(k))continue;seen.add(k);arts.push({...a,id:0});n++;}
+    return n;
+  }
+  function guardarArts(arts,limite){
+    const vivos=arts.filter(a=>Number(a.ts||0)>=limite).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).slice(0,4000);
+    vivos.forEach((a,i)=>{a.id=i+1;});sa(vivos);return vivos;
+  }
+  async function cargarDesdeServidor(){
+    const limite=Date.now()-RSS_DIAS*864e5,arts=(await cargarArts()).slice(),srv=await leerServidor();
+    const n=srv.hem?mezclar(arts,srv.hem.articulos):0;if(n)guardarArts(arts,limite);return {n,srv};
+  }
   async function sincronizarTodo(){
     const msg=document.getElementById("rss-msg");const avisa=t=>{if(msg)msg.textContent=t;};
     const arts=(await cargarArts()).slice(),limite=Date.now()-RSS_DIAS*864e5;
     const seen=new Set(arts.map(a=>keyUrl(a.link)||String(a.titulo||"").toLowerCase()));
-    const feeds=gf(),nuevos=[],fallidas=[];let hechas=0;
+    avisa("Leyendo la hemeroteca del servidor…");
+    const srv=await leerServidor(),nSrv=srv.hem?mezclar(arts,srv.hem.articulos):0;
+    srv.hem&&srv.hem.articulos.forEach(a=>seen.add(keyUrl(a.link)||String(a.titulo||"").toLowerCase()));
+    // Proxies solo para las fuentes propias que el servidor no recoge
+    const feeds=gf().filter(f=>!srv.cubiertas.has(keyUrl(f.url))),nuevos=[],fallidas=[];let hechas=0;
     for(let i=0;i<feeds.length;i+=6){
       const lote=feeds.slice(i,i+6);
       const res=await Promise.all(lote.map(f=>syncOneFeed(f,seen,limite,()=>{})));
@@ -337,11 +362,10 @@
       await Promise.all(cortas.slice(i,i+4).map(async n=>{const t=await textoCompleto(n.link);if(t.length>n.desc.length)n.full=t.slice(0,30000);}));
     }
     for(const n of nuevos){const full=n.full||n.desc||n.titulo;arts.push({id:0,ts:n.ts,medio:n.medio,autor:n.autor,titulo:n.titulo,link:n.link,texto:n.desc.slice(0,1200),fullTxt:full,sha256:await sha256(n.medio+"|"+n.titulo+"|"+full)});}
-    const vivos=arts.filter(a=>Number(a.ts||0)>=limite).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)).slice(0,4000);
-    vivos.forEach((a,i)=>{a.id=i+1;});
-    sa(vivos);
+    const vivos=guardarArts(arts,limite);
     localStorage.setItem("adb_web_ls",new Date().toLocaleString("es-ES"));
-    return {ok:true,nuevos:nuevos.length,total:vivos.length,descartadas_antiguas:arts.length-vivos.length,fuentes_sin_respuesta:fallidas};
+    const caidasSrv=srv.est?srv.est.fuentes.filter(f=>!f.ok).map(f=>f.nombre):[];
+    return {ok:true,nuevos:nSrv+nuevos.length,nuevos_servidor:nSrv,nuevos_propias:nuevos.length,propias:feeds.length,total:vivos.length,servidor:srv.hem?{generado:srv.hem.generado,total:srv.hem.total}:null,fuentes_sin_respuesta:[...caidasSrv,...fallidas]};
   }
   const calcMaxWorkers=()=>{
     const ramGb=Number(navigator.deviceMemory||4);
@@ -395,14 +419,16 @@
     }
     if(p==="/api/feeds"){const e=gEst();return jr({feeds:gf().map(f=>({...f,estado:e[keyUrl(f.url)]||null})),last_sync:localStorage.getItem("adb_web_ls")||"Guardado en tu navegador"});}
     if(p==="/api/comprobar_fuentes"){
-      const msg=document.getElementById("rss-msg"),l=gf();let hechas=0,ok=0;const res=[];
+      const msg=document.getElementById("rss-msg"),todas=gf(),srv=await leerServidor();
+      const e0=gEst(),l=todas.filter(f=>!srv.cubiertas.has(keyUrl(f.url)));
+      let hechas=0,ok=todas.filter(f=>srv.cubiertas.has(keyUrl(f.url))&&(e0[keyUrl(f.url)]||{}).ok).length;const res=[];
       for(let i=0;i<l.length;i+=6){
         const lote=l.slice(i,i+6);
         const rs=await Promise.all(lote.map(f=>comprobarFuente(f)));
-        rs.forEach((r,j)=>{const f=lote[j];if(r.ok&&r.url!==f.url)f.url=r.url;sEst(f.url,{ok:r.ok,n:r.n||0,ult:r.ult||0,proxy:r.proxy||0});if(r.ok)ok++;res.push({nombre:f.nombre,...r});});
-        hechas+=lote.length;if(msg)msg.textContent="Comprobando fuentes "+hechas+"/"+l.length+" · responden "+ok+"…";
+        rs.forEach((r,j)=>{const f=lote[j];if(r.ok&&r.url!==f.url)f.url=r.url;sEst(f.url,{ok:r.ok,n:r.n||0,ult:r.ult||0,proxy:r.proxy||0,srv:false});if(r.ok)ok++;res.push({nombre:f.nombre,...r});});
+        hechas+=lote.length;if(msg)msg.textContent="Comprobando tus fuentes propias "+hechas+"/"+l.length+"…";
       }
-      sf(l);return jr({ok:true,total:l.length,responden:ok,fallan:l.length-ok,resultados:res});
+      sf(todas);return jr({ok:true,total:todas.length,responden:ok,fallan:todas.length-ok,servidor:srv.est?srv.est.generado:null,propias:l.length,resultados:res});
     }
     if(p==="/api/quitar_caidas"){const e=gEst(),l=gf(),vivas=l.filter(f=>(e[keyUrl(f.url)]||{}).ok!==false);sf(vivas);return jr({ok:true,quitadas:l.length-vivas.length});}
     if(p==="/api/feeds/add"){const b=JSON.parse(ini.body||"{}"),fu=(b.url||"").trim(),fn=(b.nombre||fu).trim(),l=gf();if(fu&&!l.some(x=>x.url.replace(/\/+$/,"").toLowerCase()===fu.replace(/\/+$/,"").toLowerCase())){l.push({nombre:fn,url:fu});sf(l);return jr({ok:true,added:true});}return jr({ok:true,added:false});}
@@ -462,6 +488,7 @@
       return jr({ok:true,meta:m,fragmentos:frags});
     }
 
+    if(isRssCart()&&!ga().length&&!window._adbSrvCargado){window._adbSrvCargado=true;try{await cargarDesdeServidor();}catch(e){}}
     if(isRssCart()){
       const arts=ga().slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));arts.forEach((a,i)=>{a.id=i+1;});
       const lt=(u.searchParams.get("letra")||"").trim().toUpperCase();window._adbLetraCat=lt,q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
