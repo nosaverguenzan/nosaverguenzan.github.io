@@ -277,6 +277,27 @@
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
       if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:(fStr?fStr+" · ":"")+a.medio,titulo:a.titulo,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
       if(p==="/api/buscar"){
+        if(isRssCart()){
+            const qRaw=(u.searchParams.get("q")||"").trim().toLowerCase();
+            const arts=ga().slice().sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+            const hits=[];
+            for(let i=0;i<arts.length;i++){
+                const a=arts[i];
+                const blob=(String(a.titulo||"")+" "+String(a.medio||"")+" "+String(a.fullTxt||a.texto||"")).toLowerCase();
+                if(!qRaw||blob.includes(qRaw)){
+                    const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
+                    hits.push({
+                        id:i+1,obra_id:i+1,indice_fragmento:1,
+                        autor:(fStr?fStr+" · ":"")+String(a.medio||"Hemeroteca RSS"),
+                        titulo:String(a.titulo||"Noticia RSS"),
+                        capitulo:String(a.medio||"Prensa"),
+                        contenido:String(a.fullTxt||a.texto||""),
+                        sha256:String(a.sha256||"rss-"+(i+1))
+                    });
+                }
+            }
+            return jr({resultados:hits.slice(0,200),total:hits.length});
+        }
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0);
       const reqKey=q+"|"+off;
       if(window._adbBusInFlight&&window._adbBusInFlightKey===reqKey)return jr(await window._adbBusInFlight);
