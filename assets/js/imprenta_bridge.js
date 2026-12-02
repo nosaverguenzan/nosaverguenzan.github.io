@@ -14,8 +14,30 @@
     {nombre:"Freedom News UK",url:"https://freedompress.org.uk"+"/feed/"},
     {nombre:"Todo Por Hacer",url:"https://www.todoporhacer.org"+"/feed/"},
     {nombre:"Libcom.org",url:"https://libcom.org"+"/rss.xml"},
-    {nombre:"Roar Magazine",url:"https://roarmag.org"+"/feed/"}
+    {nombre:"Roar Magazine",url:"https://roarmag.org"+"/feed/"},
+    // v79: más fuentes anarquistas (se comprueban desde el navegador con «Comprobar fuentes»)
+    {nombre:"Fundación Anselmo Lorenzo (CNT)",url:"https://fal.cnt.es"+"/feed/"},
+    {nombre:"CGT",url:"https://cgt.org.es"+"/feed/"},
+    {nombre:"Libre Pensamiento (CGT)",url:"https://librepensamiento.org"+"/feed/"},
+    {nombre:"Embat (Catalunya)",url:"https://embat.info"+"/feed/"},
+    {nombre:"Contra Info (ES)",url:"https://es-contrainfo.espiv.net"+"/feed/"},
+    {nombre:"Anarquía.info",url:"https://www.anarquia.info"+"/feed/"},
+    {nombre:"Federación Anarquista Uruguaya",url:"https://federacionanarquistauruguaya.uy"+"/feed/"},
+    {nombre:"Periódico El Libertario (Venezuela)",url:"https://periodicoellibertario.blogspot.com"+"/feeds/posts/default"},
+    {nombre:"CrimethInc. (ES)",url:"https://es.crimethinc.com"+"/feed"},
+    {nombre:"Anarchist News",url:"https://anarchistnews.org"+"/rss.xml"},
+    {nombre:"Enough is Enough",url:"https://enoughisenough14.org"+"/feed/"},
+    {nombre:"Black Rose / Rosa Negra",url:"https://blackrosefed.org"+"/feed/"},
+    {nombre:"Anarchist Federation (UK)",url:"https://www.anarchistfederation.net"+"/feed/"},
+    {nombre:"Organise! Magazine",url:"https://organisemagazine.org.uk"+"/feed/"},
+    {nombre:"It's Going Down",url:"https://itsgoingdown.org"+"/feed/"},
+    {nombre:"The Final Straw Radio",url:"https://thefinalstrawradio.noblogs.org"+"/feed/"},
+    {nombre:"Act for Freedom Now!",url:"https://actforfree.noblogs.org"+"/feed/"},
+    {nombre:"Insurrection News",url:"https://insurrectionnewsworldwide.com"+"/feed/"},
+    {nombre:"Autonomies",url:"https://autonomies.org"+"/feed/"},
+    {nombre:"Anarkismo.net",url:"https://www.anarkismo.net"+"/rss.xml"}
   ];
+  const NUEVAS_V79=new Set(REAL_RSS.slice(14).map(f=>f.url));
   // Correcciones de URL para listas ya guardadas en el navegador (se aplican una sola vez)
   const FEED_FIX={"elsaltodiario.com/rss":"https://www.elsaltodiario.com"+"/general/feed","freedomnews.org.uk/feed":"https://freedompress.org.uk"+"/feed/","cnt.es/feed":"https://www.cnt.es"+"/feed/"};
   const CARTS=["bloque_001.sqlite (Catálogo + Corpus Web)","rss_feed.sqlite (Hemeroteca RSS Local)"];
@@ -34,15 +56,23 @@
   const keyUrl=u=>String(u||"").trim().replace(/^https?:\/\/(www\.)?/i,"").replace(/\/+$/,"").toLowerCase();
   const gf=()=>{
     let l=null;try{const s=localStorage.getItem(FK);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)l=p;}}catch(e){}
-    if(!l){l=REAL_RSS.slice();localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_fix","77");return l;}
+    if(!l){l=REAL_RSS.slice();localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_fix","77");localStorage.setItem("adb_web_feeds_add","79");return l;}
     if(localStorage.getItem("adb_web_feeds_fix")!=="77"){
       const seen=new Set(),out=[];
       for(const f of l){const k=keyUrl(f.url),nu=FEED_FIX[k]||f.url,nk=keyUrl(nu);if(seen.has(nk))continue;seen.add(nk);out.push({nombre:f.nombre,url:nu});}
       l=out;localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_fix","77");
     }
+    if(localStorage.getItem("adb_web_feeds_add")!=="79"){
+      const ya=new Set(l.map(f=>keyUrl(f.url)));
+      for(const f of REAL_RSS)if(NUEVAS_V79.has(f.url)&&!ya.has(keyUrl(f.url)))l.push({nombre:f.nombre,url:f.url});
+      localStorage.setItem(FK,JSON.stringify(l));localStorage.setItem("adb_web_feeds_add","79");
+    }
     return l;
   };
   const sf=a=>localStorage.setItem(FK,JSON.stringify(a));
+  const EK="adb_web_feeds_estado";
+  const gEst=()=>{try{return JSON.parse(localStorage.getItem(EK)||"{}");}catch(e){return {};}};
+  const sEst=(url,o)=>{const e=gEst();e[keyUrl(url)]={...(e[keyUrl(url)]||{}),...o,ts:Date.now()};localStorage.setItem(EK,JSON.stringify(e));};
   let artsCache=null,idbP=null;
   const idbOpen=()=>idbP||(idbP=new Promise((res,rej)=>{try{const r=indexedDB.open("adb_hemeroteca",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));
   const idbGet=async k=>{const db=await idbOpen();return new Promise(res=>{const q=db.transaction("kv","readonly").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined);});};
@@ -273,6 +303,13 @@
     }
     return {nuevos,error:false};
   }
+  async function comprobarFuente(f){
+    let url=f.url,tx=await traerTexto(url);
+    if(tx&&!esFeed(tx)){const alt=descubrirFeed(tx,url)||url.replace(/\/+$/,"")+"/feed/";const tx2=await traerTexto(alt);if(esFeed(tx2)){url=alt;tx=tx2;}else tx="";}
+    if(!tx||!esFeed(tx))return {ok:false,url};
+    const items=leerItems(tx,f);const ult=items.reduce((m,i)=>Math.max(m,i.ts||0),0);
+    return {ok:items.length>0,url,n:items.length,ult,proxy:proxyOk[(()=>{try{return new URL(url).host;}catch(e){return "";}})()]||0};
+  }
   async function textoCompleto(link){
     if(!link||!/^https?:/i.test(link))return "";
     try{
@@ -287,10 +324,10 @@
     const arts=(await cargarArts()).slice(),limite=Date.now()-RSS_DIAS*864e5;
     const seen=new Set(arts.map(a=>keyUrl(a.link)||String(a.titulo||"").toLowerCase()));
     const feeds=gf(),nuevos=[],fallidas=[];let hechas=0;
-    for(let i=0;i<feeds.length;i+=4){
-      const lote=feeds.slice(i,i+4);
+    for(let i=0;i<feeds.length;i+=6){
+      const lote=feeds.slice(i,i+6);
       const res=await Promise.all(lote.map(f=>syncOneFeed(f,seen,limite,()=>{})));
-      res.forEach((r,j)=>{nuevos.push(...r.nuevos);if(r.error)fallidas.push(lote[j].nombre);});
+      res.forEach((r,j)=>{nuevos.push(...r.nuevos);if(r.error){fallidas.push(lote[j].nombre);sEst(lote[j].url,{ok:false});}else sEst(lote[j].url,{ok:true,nuevas:r.nuevos.length});});
       hechas+=lote.length;avisa("Sincronizando fuentes "+hechas+"/"+feeds.length+" · "+nuevos.length+" noticias nuevas…");
     }
     // Texto completo solo para las noticias que llegan resumidas
@@ -356,7 +393,18 @@
       if(db){const st=db.prepare("SELECT cap_ini_real FROM corpus_doctrinal WHERE id>? AND cap_ini_real>? ORDER BY id ASC LIMIT 1");st.bind([frag,frag]);const nx=st.step()?Number(st.getAsObject().cap_ini_real):0;st.free();if(nx)return jr({oid,inicio:nx});}
       return jr({});
     }
-    if(p==="/api/feeds")return jr({feeds:gf(),last_sync:localStorage.getItem("adb_web_ls")||"Guardado en tu navegador"});
+    if(p==="/api/feeds"){const e=gEst();return jr({feeds:gf().map(f=>({...f,estado:e[keyUrl(f.url)]||null})),last_sync:localStorage.getItem("adb_web_ls")||"Guardado en tu navegador"});}
+    if(p==="/api/comprobar_fuentes"){
+      const msg=document.getElementById("rss-msg"),l=gf();let hechas=0,ok=0;const res=[];
+      for(let i=0;i<l.length;i+=6){
+        const lote=l.slice(i,i+6);
+        const rs=await Promise.all(lote.map(f=>comprobarFuente(f)));
+        rs.forEach((r,j)=>{const f=lote[j];if(r.ok&&r.url!==f.url)f.url=r.url;sEst(f.url,{ok:r.ok,n:r.n||0,ult:r.ult||0,proxy:r.proxy||0});if(r.ok)ok++;res.push({nombre:f.nombre,...r});});
+        hechas+=lote.length;if(msg)msg.textContent="Comprobando fuentes "+hechas+"/"+l.length+" · responden "+ok+"…";
+      }
+      sf(l);return jr({ok:true,total:l.length,responden:ok,fallan:l.length-ok,resultados:res});
+    }
+    if(p==="/api/quitar_caidas"){const e=gEst(),l=gf(),vivas=l.filter(f=>(e[keyUrl(f.url)]||{}).ok!==false);sf(vivas);return jr({ok:true,quitadas:l.length-vivas.length});}
     if(p==="/api/feeds/add"){const b=JSON.parse(ini.body||"{}"),fu=(b.url||"").trim(),fn=(b.nombre||fu).trim(),l=gf();if(fu&&!l.some(x=>x.url.replace(/\/+$/,"").toLowerCase()===fu.replace(/\/+$/,"").toLowerCase())){l.push({nombre:fn,url:fu});sf(l);return jr({ok:true,added:true});}return jr({ok:true,added:false});}
     if(p==="/api/feeds/del"){const fu=(JSON.parse(ini.body||"{}").url||"").trim().replace(/\/+$/,"").toLowerCase();sf(gf().filter(x=>x.url.replace(/\/+$/,"").toLowerCase()!==fu));return jr({ok:true});}
     if(p==="/api/purgar_rss"){const l=gf(),seen=new Set(),clean=[];let elim=0;l.forEach(x=>{const k=x.url.replace(/\/+$/,"").toLowerCase();if(!seen.has(k)){seen.add(k);clean.push(x);}else elim++;});sf(clean);return jr({ok:true,eliminadas:elim});}
