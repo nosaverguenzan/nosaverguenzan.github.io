@@ -275,7 +275,41 @@
       if(lt)res=res.filter(a=>matchLetra(a.autor||a.titulo,lt));
       if(q)res=res.filter(a=>matchBool(a.autor+" "+a.titulo+" "+(a.fullTxt||a.texto)+" "+(a.medio||""),q));
       const calcPags=t=>Math.max(1,Math.ceil(String(t||"").length/1800));
-      if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:(fStr?fStr+" · ":"")+a.medio,titulo:a.titulo,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
+      if(p==="/api/exportar_obra"){
+        const oid=Number(u.searchParams.get("oid"))||0,frag=Number(u.searchParams.get("frag"))||0;
+        const titQ=(u.searchParams.get("titulo")||"").trim().toLowerCase();
+        const cg=(await getCatGlobal()).slice().sort((a,b)=>Number(a.inicio)-Number(b.inicio));
+        let idx=-1;
+        if(frag>0){
+            for(let i=0;i<cg.length;i++){
+                const ini=Number(cg[i].inicio)||0;
+                const sig=(i+1<cg.length)?Number(cg[i+1].inicio):99999999;
+                if(frag>=ini && frag<sig){idx=i;break;}
+            }
+        }
+        if(idx===-1 && titQ)idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase()===titQ);
+        if(idx===-1 && titQ)idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase().includes(titQ));
+        if(idx===-1 && oid>0)idx=cg.findIndex(x=>Number(x.id)===oid);
+        if(idx===-1)return jr({ok:false});
+        const m=cg[idx];
+        const fIni=Number(m.inicio)||1;
+        const fFin=(idx+1<cg.length)?(Number(cg[idx+1].inicio)-1):60000;
+        const bIni=Math.max(1,Math.ceil(fIni/15000));
+        const bFin=Math.min(4,Math.max(bIni,Math.ceil(fFin/15000)));
+        const frags=[];
+        for(let k=bIni;k<=bFin;k++){
+            const db=await getBloqueDb(k);if(!db)break;
+            const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id>=? AND id<=? ORDER BY id");
+            stF.bind([fIni,fFin]);
+            while(stF.step()){
+                const x=stF.getAsObject();
+                frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});
+            }
+            stF.free();
+        }
+        return jr({ok:true,meta:m,fragmentos:frags});
+    }
+    if(p==="/api/catalogo"){window._adbRssState=null;return jr({obras:res.map(a=>{const fStr=a.ts?new Date(Number(a.ts)).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";return {id:a.id,autor:(fStr?fStr+" · ":"")+a.medio,titulo:a.titulo,paginas:calcPags(a.fullTxt||a.texto),completado:false,ultimo:1};})});}
       if(p==="/api/buscar"){
         if(isRssCart()){
             const qRaw=(u.searchParams.get("q")||"").trim().toLowerCase();
@@ -363,40 +397,6 @@
       return jr(await window._adbBusInFlight);
     }
 
-    if(p==="/api/exportar_obra"){
-        const oid=Number(u.searchParams.get("oid"))||0,frag=Number(u.searchParams.get("frag"))||0;
-        const titQ=(u.searchParams.get("titulo")||"").trim().toLowerCase();
-        const cg=(await getCatGlobal()).slice().sort((a,b)=>Number(a.inicio)-Number(b.inicio));
-        let idx=-1;
-        if(frag>0){
-            for(let i=0;i<cg.length;i++){
-                const ini=Number(cg[i].inicio)||0;
-                const sig=(i+1<cg.length)?Number(cg[i+1].inicio):99999999;
-                if(frag>=ini && frag<sig){idx=i;break;}
-            }
-        }
-        if(idx===-1 && titQ)idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase()===titQ);
-        if(idx===-1 && titQ)idx=cg.findIndex(x=>String(x.titulo||"").trim().toLowerCase().includes(titQ));
-        if(idx===-1 && oid>0)idx=cg.findIndex(x=>Number(x.id)===oid);
-        if(idx===-1)return jr({ok:false});
-        const m=cg[idx];
-        const fIni=Number(m.inicio)||1;
-        const fFin=(idx+1<cg.length)?(Number(cg[idx+1].inicio)-1):60000;
-        const bIni=Math.max(1,Math.ceil(fIni/15000));
-        const bFin=Math.min(4,Math.max(bIni,Math.ceil(fFin/15000)));
-        const frags=[];
-        for(let k=bIni;k<=bFin;k++){
-            const db=await getBloqueDb(k);if(!db)break;
-            const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE id>=? AND id<=? ORDER BY id");
-            stF.bind([fIni,fFin]);
-            while(stF.step()){
-                const x=stF.getAsObject();
-                frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});
-            }
-            stF.free();
-        }
-        return jr({ok:true,meta:m,fragmentos:frags});
-    }
     if(p==="/api/leer_obra"){
         const oid=Number(u.searchParams.get("oid")||1),ini=Math.max(1,Number(u.searchParams.get("inicio")||1));
         let idx=Math.max(0,oid-1),esSig=false;
