@@ -363,6 +363,22 @@
       return jr(await window._adbBusInFlight);
     }
 
+    if(p==="/api/exportar_obra"){
+        const oid=Number(u.searchParams.get("oid"))||0;
+        if(!oid)return jr({ok:false});
+        const cg=await getCatGlobal();
+        const ob=cg.find(x=>Number(x.id)===oid)||null;
+        const bIni=Math.max(1,Math.ceil((ob?Number(ob.inicio):1)/15000));
+        const frags=[];let metaDb=null;
+        for(let k=bIni;k<=4;k++){
+            const db=await getBloqueDb(k);if(!db)break;
+            if(!metaDb){const stO=db.prepare("SELECT * FROM obras WHERE id=? LIMIT 1");stO.bind([oid]);if(stO.step())metaDb=stO.getAsObject();stO.free();}
+            const stF=db.prepare("SELECT id,indice_fragmento,contenido,sha256_fragmento,cap_real FROM corpus_doctrinal WHERE obra_id_real=? ORDER BY id");stF.bind([oid]);
+            let cnt=0;while(stF.step()){const x=stF.getAsObject();frags.push({indice:Number(x.indice_fragmento||x.id),cap:String(x.cap_real||""),texto:String(x.contenido||""),sha256:String(x.sha256_fragmento||"")});cnt++;}
+            stF.free();if(frags.length>0&&cnt===0)break;
+        }
+        return jr({ok:true,meta:metaDb||ob||{},fragmentos:frags});
+    }
     if(p==="/api/leer_obra"){
         const oid=Number(u.searchParams.get("oid")||1),ini=Math.max(1,Number(u.searchParams.get("inicio")||1));
         let idx=Math.max(0,oid-1),esSig=false;
