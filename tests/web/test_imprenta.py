@@ -6,7 +6,7 @@ import io, os, zipfile
 
 import pytest
 
-from .conftest import RAIZ
+from .conftest import RAIZ, sync_api
 
 LIBRO = (452, 33516)   # obra con varios capítulos
 OTRO = (1, 1)
@@ -119,9 +119,12 @@ def test_pdf_es_un_libro_limpio(imprenta):
     imprenta.click("#vis button:has-text('PDF')")
     imprenta.wait_for_function("window.__impresiones>0", timeout=60000)
     imprenta.emulate_media(media="print")
-    visibles = imprenta.evaluate("Array.from(document.body.children).filter(e=>getComputedStyle(e).display!=='none').map(e=>e.id||e.tagName)")
-    como = imprenta.evaluate("({hijos:Array.from(document.body.children).map(e=>e.id||e.tagName),caja:!!document.getElementById('adb-print'),estilo:!!document.getElementById('adb-print-css'),papel:matchMedia('print').matches,veces:window.__impresiones})")
-    assert visibles == ["adb-print"], (visibles, como)
+    # Al pasar a papel, el navegador tarda a veces un instante en aplicar el estilo recién añadido: se le espera. Si no llega, falla igual.
+    mira = "Array.from(document.body.children).filter(e=>getComputedStyle(e).display!=='none').map(e=>e.id||e.tagName)"
+    try:
+        imprenta.wait_for_function(f"JSON.stringify({mira})==='[\"adb-print\"]'", timeout=10000)
+    except sync_api.TimeoutError:
+        pytest.fail(f"en papel se ve {imprenta.evaluate(mira)}")
     texto = imprenta.inner_text("#adb-print")
     assert len(texto) > 2000 and "sha256" not in texto.lower() and "SHA-256:" not in texto
     imprenta.emulate_media(media="screen")
