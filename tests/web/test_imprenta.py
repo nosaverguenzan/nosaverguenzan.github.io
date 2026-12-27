@@ -120,7 +120,8 @@ def test_pdf_es_un_libro_limpio(imprenta):
     imprenta.wait_for_function("window.__impresiones>0", timeout=60000)
     imprenta.emulate_media(media="print")
     visibles = imprenta.evaluate("Array.from(document.body.children).filter(e=>getComputedStyle(e).display!=='none').map(e=>e.id||e.tagName)")
-    assert visibles == ["adb-print"], visibles
+    como = imprenta.evaluate("({hijos:Array.from(document.body.children).map(e=>e.id||e.tagName),caja:!!document.getElementById('adb-print'),estilo:!!document.getElementById('adb-print-css'),papel:matchMedia('print').matches,veces:window.__impresiones})")
+    assert visibles == ["adb-print"], (visibles, como)
     texto = imprenta.inner_text("#adb-print")
     assert len(texto) > 2000 and "sha256" not in texto.lower() and "SHA-256:" not in texto
     imprenta.emulate_media(media="screen")
