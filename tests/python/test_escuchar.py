@@ -18,7 +18,7 @@ def test_no_falta_ni_sobra_ninguna_pagina():
 
 def test_no_entran_editores_modernos_ni_traducciones_sin_traductor():
     ids = {x["id"] for x, _ in M.obras()}
-    assert not ids & set(M.FUERA) and len(ids) == 59
+    assert not ids & set(M.FUERA) and len(ids) == 61
     for p in (RAIZ / "escuchar").rglob("index.html"):
         t = html.unescape(re.sub(r"<[^>]+>", " ", p.read_text(encoding="utf-8")))
         for palabra in ("Chantal López", "David Poole", "T. H. Bell", "edición cibernética", "edición virtual", "Nota de los editores"):

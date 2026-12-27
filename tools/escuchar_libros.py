@@ -10,7 +10,9 @@ import collections, gzip, hashlib, html, json, os, re, sqlite3, sys, tempfile, u
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(RAIZ, "assets", "db")
-FUERA = {422: "traducción, sin constar de quién", 450: "traducción, sin constar de quién", 453: "traducción, sin constar de quién"}
+FUERA = {422: "traducción, sin constar de quién"}
+# Traducciones con traductor conocido: lo dice el campo «notas» de la ficha completa (cerebro_filosofico_limpio.sqlite), que la base de la web no lleva
+TRADUCIDAS = {450: "Max Nettlau murió en 1944 y su traductor, José Prat, en 1932", 453: "Mijaíl Bakunin murió en 1876 y su traductor, Ricardo Mella, en 1925"}
 CAPITULOS_FUERA = {312: ("Nota editorial", "Librado Rivera. Por David Poole", "En recuerdo de Librado Rivera. Por T. H. Bell"),
                    546: ("Presentación", "Nota editorial"), 547: ("Presentación", "Nota editorial")}
 TROZOS_FUERA = {40614}                                                            # dos notas al pie sueltas, sin constar de quién
@@ -74,7 +76,7 @@ def pagina(x, B, antes, luego):
     H = [f'  <{g} id="p{i}">{E(t)}</{g}>' if g in ("p", "h2") else '  <hr>' if g == "hr" else f'  <div class="scroll" data-voz="Aquí hay una tabla con cifras. Está en la página.">{tabla(t)}</div>' for i, (g, t) in enumerate(B)]
     caps = [(i, t) for i, (g, t) in enumerate(B) if g == "h2"]; huella = hashlib.sha256("\n\n".join(t for g, t in B if t).encode()).hexdigest()
     indice = "" if len(caps) < 3 else f'<details class="obra-indice"><summary>Capítulos ({len(caps)})</summary>\n<ol>\n' + "\n".join(f'  <li><a href="#p{i}">{E(t)}</a></li>' for i, t in caps) + "\n</ol></details>\n"
-    muerte = re.search(r"fallecido en (\d{4})", x["licencia"]); fuente = re.search(r"Editorial/Fuente: (.*?)\. Idioma:", x["cita"])
+    muerte = re.search(r"fallecido en (\d{4})", x["licencia"]); libre = ": " + TRADUCIDAS[x["id"]] if x["id"] in TRADUCIDAS else f": {'la autora' if x['autor'] == 'Teresa Claramunt' else 'el autor'} murió en {muerte[1]}" if muerte else ""; fuente = re.search(r"Editorial/Fuente: (.*?)\. Idioma:", x["cita"])
     return frente(title=x["titulo"], description=f"«{x['titulo']}», de {x['autor']} ({x['anno']}), para leer o escuchar.") + f'''<header class="banda titulo-pagina">
   <div class="contenedor">
     <p class="antetitulo"><a href="{{{{ '/escuchar/' | relative_url }}}}">Escuchar</a></p>
@@ -95,7 +97,7 @@ def pagina(x, B, antes, luego):
 {indice}<article class="texto obra" id="obra" data-obra="{nombre(x["titulo"])}">
 {chr(10).join(H)}
 </article>
-<p class="obra-ficha">Dominio público{f": el autor murió en {muerte[1]}" if muerte else ""}. Texto tomado de {E(fuente[1]) if fuente else "la biblioteca de La Imprenta"}, sin corregir. Huella SHA-256: <code>{huella}</code></p>
+<p class="obra-ficha">Dominio público{libre}. Texto {E(re.sub("^Recuperado", "recuperado", fuente[1]) if fuente and fuente[1].startswith("Recuperado") else "tomado de " + (fuente[1] if fuente else "la biblioteca de La Imprenta"))}, sin corregir. Huella SHA-256: <code>{huella}</code></p>
 <nav class="obra-vecinas" aria-label="Otras obras">
   <a href="{{{{ '/escuchar/{antes[0]}/' | relative_url }}}}">Anterior: {E(antes[1])}</a>
   <a href="{{{{ '/escuchar/{luego[0]}/' | relative_url }}}}">Siguiente: {E(luego[1])}</a>
