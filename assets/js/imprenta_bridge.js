@@ -130,7 +130,7 @@
 
   const _f=window.fetch.bind(window);
   const getSqlMod=()=>sqlModP||(sqlModP=initSqlJs({locateFile:f=>"/assets/js/"+f}));
-  const getCatGlobal=()=>{if(!catGlobalP)catGlobalP=_f("/assets/db/catalogo_global.json?v=42").then(r=>r.ok?r.json():[]).catch(()=>[]);return catGlobalP;};
+  const getCatGlobal=()=>{if(!catGlobalP)catGlobalP=_f("/assets/db/catalogo_global.json?v=43").then(r=>r.ok?r.json():[]).catch(()=>[]);return catGlobalP;};
 
   const getBloqueDb=async(bNum=1)=>{
     const act=getCart();if(customDbs[act])return customDbs[act];
@@ -140,7 +140,7 @@
     // Se detecta la capacidad, no la marca del navegador: con DecompressionStream (navegadores desde 2023) se baja el
     // bloque comprimido (el 1 pasa de 31 MB a 7,8 MB); sin ella, el bloque 1 sin comprimir, como plan B.
     const gzOk="DecompressionStream" in window;
-    const url=(bNum===1&&!gzOk)?"/assets/db/bloque_001.sqlite?v=42":("/assets/db/bloques_adb/bloque_"+pad+".sqlite.gz?v=42");
+    const url=(bNum===1&&!gzOk)?"/assets/db/bloque_001.sqlite?v=43":("/assets/db/bloques_adb/bloque_"+pad+".sqlite.gz?v=43");
     try{
       const r=await _f(url);
       if(!r.ok){if(r.status===404)maxBloque=Math.min(maxBloque,bNum-1);return null;}

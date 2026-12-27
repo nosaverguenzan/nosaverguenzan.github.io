@@ -7,6 +7,10 @@ DB = pathlib.Path(__file__).resolve().parents[2] / "assets" / "db"
 BLOQUES = sorted((DB / "bloques_adb").glob("*.gz"))
 
 
+def test_el_bloque_1_suelto_es_el_mismo_que_el_comprimido():
+    assert (DB / "bloque_001.sqlite").read_bytes() == gzip.decompress(BLOQUES[0].read_bytes())
+
+
 @pytest.fixture(scope="module")
 def bases(tmp_path_factory):
     d, B = tmp_path_factory.mktemp("bloques"), []
@@ -21,7 +25,9 @@ def test_no_queda_rastro_de_los_textos_retirados(bases):
     for p, _ in bases:
         b = p.read_bytes()
         for t in ("Nota de Chantal López", "cuarta edición cibernética del libro", "que nos recuerda a la pareja formada por Durruti y Ascaso",
-                  "Acabo de enterarme que nuestro valiente y viejo camarada", "Al ir capturando y diseñando la presente edición virtual"):
+                  "Acabo de enterarme que nuestro valiente y viejo camarada", "Al ir capturando y diseñando la presente edición virtual",
+                  "Frank Harris was an objectionable little man", "began to secretly plan a radical new direction", "by Robert P. Helms, Philadelphia",
+                  "Creo que no puedo abrir mi ponencia más apropiadamente"):
             assert t.encode("utf-8") not in b, (p.name, t)
 
 
@@ -36,4 +42,4 @@ def test_cada_obra_empieza_donde_dice_el_catalogo(bases):
     for _, c in bases:
         for o, a in c.execute("select obra_id_real, min(id) from corpus_doctrinal group by obra_id_real"): ini[o] = min(a, ini.get(o, a))
     C = json.loads((DB / "catalogo_global.json").read_text(encoding="utf-8"))
-    assert len(C) == 740 and {x["id"]: x["inicio"] for x in C} == ini
+    assert len(C) == 739 and {x["id"]: x["inicio"] for x in C} == ini
