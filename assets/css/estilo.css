@@ -68,9 +68,33 @@ a:hover { color: var(--gris-medio); }
   text-decoration: none; border: 1px solid var(--negro); padding: 9px 14px;
 }
 .boton-descarga:hover { background: var(--negro); color: var(--blanco); }
-@media (max-width: 640px) {
-  .cabecera .contenedor { flex-wrap: wrap; }
+.marca, .boton-menu { display: none; }
+@media (max-width: 900px) {
+  .cabecera .contenedor { flex-wrap: wrap; gap: 0 16px; padding-top: 6px; padding-bottom: 6px; }
+  .nav a { min-height: 44px; padding: 10px 4px; }
   .boton-descarga { display: none; }
+
+  .plegable .marca {
+    display: flex; align-items: center; min-height: 48px; min-width: 0;
+    font-family: var(--sans); font-size: 16px; font-weight: 700; text-decoration: none;
+  }
+  .plegable .boton-menu {
+    display: flex; align-items: center; gap: 10px; min-height: 48px; margin-left: auto; padding: 0 16px;
+    font: 600 17px/1 var(--sans); background: var(--blanco); color: var(--negro); border: 1px solid var(--negro); border-radius: 0; cursor: pointer;
+  }
+  .plegable .boton-menu::after {
+    content: ""; width: 9px; height: 9px; margin-top: -5px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+  }
+  .plegable.abierta .boton-menu { background: var(--negro); color: var(--blanco); }
+  .plegable.abierta .boton-menu::after { margin-top: 5px; transform: rotate(225deg); }
+  .plegable nav { display: none; flex: 1 1 100%; }
+  .plegable.abierta nav { display: block; }
+  .plegable .nav { display: block; margin: 10px 0 0; padding: 0; font-size: 19px; }
+  .plegable .nav li { border-top: 1px solid var(--gris-linea); white-space: normal; }
+  .plegable .nav a { display: flex; align-items: center; min-height: 52px; padding: 8px 4px; }
+  .plegable .nav a[aria-current="page"] { font-weight: 700; text-decoration: none; border-left: 4px solid var(--negro); padding-left: 12px; }
+  .plegable.abierta .boton-descarga { display: flex; align-items: center; justify-content: center; flex: 1 1 100%; min-height: 52px; margin: 12px 0 10px; font-size: 17px; }
 }
 
 /* ---------- Bandas negras ---------- */
