@@ -39,7 +39,7 @@ def test_en_movil_se_pliega_y_se_maneja_con_teclado(pagina):
             enlaces = g.get_by_role("navigation").get_by_role("link")
             assert enlaces.count() == 11 and all(enlaces.nth(i).bounding_box()["height"] >= 48 for i in range(11))
             assert g.locator("nav [aria-current=page]").count() == 1
-            g.keyboard.press("Tab"); assert g.evaluate("document.activeElement.textContent") == "Inicio"
+            g.keyboard.press("Tab"); assert g.evaluate("document.activeElement.textContent") == "Escuchar"
             g.keyboard.press("Escape")
             assert boton.get_attribute("aria-expanded") == "false" and g.evaluate("document.activeElement.id") == "boton-menu"
             assert g.evaluate("document.documentElement.scrollWidth") <= ancho
