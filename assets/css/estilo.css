@@ -297,9 +297,9 @@ td code { font-size: 13px; }
 .escuchar .autor li a { display: block; padding: 12px 0 0; font-size: 19px; line-height: 1.35; }
 .escuchar .autor li span { display: block; padding-bottom: 12px; font-family: var(--sans); font-size: 14px; color: var(--gris-medio); }
 .escuchar [hidden] { display: none; }
-.filtro { margin: 0 0 28px; font-family: var(--sans); font-size: 15px; }
-.filtro input { display: block; width: 100%; max-width: 480px; margin-top: 6px; padding: 12px; font: 16px var(--sans); border: 1px solid var(--negro); background: var(--blanco); color: var(--negro); }
-#nada { font-family: var(--sans); font-size: 15px; color: var(--gris-medio); }
+.escuchar .filtro { margin: 0 0 28px; font-family: var(--sans); font-size: 15px; }
+.escuchar .filtro input { display: block; width: 100%; max-width: 480px; margin-top: 6px; padding: 12px; font: 16px var(--sans); border: 1px solid var(--negro); background: var(--blanco); color: var(--negro); }
+.escuchar #nada { font-family: var(--sans); font-size: 15px; color: var(--gris-medio); }
 .titulo-pagina .antetitulo a { text-decoration: none; }
 .mando { position: sticky; top: 0; z-index: 5; background: var(--blanco); border-bottom: 1px solid var(--negro); font-family: var(--sans); }
 .mando[hidden] { display: none; }
@@ -316,8 +316,8 @@ td code { font-size: 13px; }
 .obra .suena { background: #F3E3A3; box-shadow: 0 0 0 8px #F3E3A3; }
 .obra .scroll { overflow-x: auto; font-family: var(--sans); font-size: 14px; }
 .obra table { border-collapse: collapse; } .obra th, .obra td { padding: 6px 10px; border-bottom: 1px solid var(--gris-linea); text-align: left; }
-.indice { max-width: var(--lectura); margin: 0 0 32px; font-family: var(--sans); font-size: 16px; }
-.indice summary { min-height: 44px; cursor: pointer; font-weight: 600; } .indice li { padding: 6px 0; }
-.ficha { max-width: var(--lectura); margin: 48px 0 0; padding-top: 16px; border-top: 1px solid var(--gris-linea); font-family: var(--sans); font-size: 14px; color: var(--gris-medio); }
-.ficha code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
-.vecinas { max-width: var(--lectura); display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 24px; font-family: var(--sans); font-size: 16px; }
+.obra-indice { max-width: var(--lectura); margin: 0 0 32px; font-family: var(--sans); font-size: 16px; }
+.obra-indice summary { min-height: 44px; cursor: pointer; font-weight: 600; } .obra-indice li { padding: 6px 0; }
+.obra-ficha { max-width: var(--lectura); margin: 48px 0 0; padding-top: 16px; border-top: 1px solid var(--gris-linea); font-family: var(--sans); font-size: 14px; color: var(--gris-medio); }
+.obra-ficha code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.obra-vecinas { max-width: var(--lectura); display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 24px; font-family: var(--sans); font-size: 16px; }

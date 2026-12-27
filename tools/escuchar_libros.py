@@ -73,7 +73,7 @@ def frente(**k): return "---\nlayout: base\n" + "".join(f"{a}: {json.dumps(b, en
 def pagina(x, B, antes, luego):
     H = [f'  <{g} id="p{i}">{E(t)}</{g}>' if g in ("p", "h2") else '  <hr>' if g == "hr" else f'  <div class="scroll" data-voz="Aquí hay una tabla con cifras. Está en la página.">{tabla(t)}</div>' for i, (g, t) in enumerate(B)]
     caps = [(i, t) for i, (g, t) in enumerate(B) if g == "h2"]; huella = hashlib.sha256("\n\n".join(t for g, t in B if t).encode()).hexdigest()
-    indice = "" if len(caps) < 3 else f'<details class="indice"><summary>Capítulos ({len(caps)})</summary>\n<ol>\n' + "\n".join(f'  <li><a href="#p{i}">{E(t)}</a></li>' for i, t in caps) + "\n</ol></details>\n"
+    indice = "" if len(caps) < 3 else f'<details class="obra-indice"><summary>Capítulos ({len(caps)})</summary>\n<ol>\n' + "\n".join(f'  <li><a href="#p{i}">{E(t)}</a></li>' for i, t in caps) + "\n</ol></details>\n"
     muerte = re.search(r"fallecido en (\d{4})", x["licencia"]); fuente = re.search(r"Editorial/Fuente: (.*?)\. Idioma:", x["cita"])
     return frente(title=x["titulo"], description=f"«{x['titulo']}», de {x['autor']} ({x['anno']}), para leer o escuchar.") + f'''<header class="banda titulo-pagina">
   <div class="contenedor">
@@ -95,8 +95,8 @@ def pagina(x, B, antes, luego):
 {indice}<article class="texto obra" id="obra" data-obra="{nombre(x["titulo"])}">
 {chr(10).join(H)}
 </article>
-<p class="ficha">Dominio público{f": el autor murió en {muerte[1]}" if muerte else ""}. Texto tomado de {E(fuente[1]) if fuente else "la biblioteca de La Imprenta"}, sin corregir. Huella SHA-256: <code>{huella}</code></p>
-<nav class="vecinas" aria-label="Otras obras">
+<p class="obra-ficha">Dominio público{f": el autor murió en {muerte[1]}" if muerte else ""}. Texto tomado de {E(fuente[1]) if fuente else "la biblioteca de La Imprenta"}, sin corregir. Huella SHA-256: <code>{huella}</code></p>
+<nav class="obra-vecinas" aria-label="Otras obras">
   <a href="{{{{ '/escuchar/{antes[0]}/' | relative_url }}}}">Anterior: {E(antes[1])}</a>
   <a href="{{{{ '/escuchar/{luego[0]}/' | relative_url }}}}">Siguiente: {E(luego[1])}</a>
 </nav>

@@ -62,6 +62,6 @@
   $('atras').addEventListener('click', () => salta(i - 1));
   $('alante').addEventListener('click', () => salta(i + 1));
   ritmo.addEventListener('change', () => { if (vivo) habla(); });
-  document.querySelectorAll('.indice a').forEach(a => a.addEventListener('click', () => salta(P.indexOf(document.getElementById(a.hash.slice(1))))));
+  document.querySelectorAll('.obra-indice a').forEach(a => a.addEventListener('click', () => salta(P.indexOf(document.getElementById(a.hash.slice(1))))));
   addEventListener('pagehide', () => S.cancel());
 })();

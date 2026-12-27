@@ -3,10 +3,6 @@ import pathlib, re
 
 import pytest
 
-pytest.importorskip("playwright.sync_api")
-from playwright.sync_api import sync_playwright
-import os
-
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -21,34 +17,32 @@ def pagina(tmp_path):
     return f.as_uri()
 
 
-def abre(p, url, ancho, js=True):
-    b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None)
-    g = b.new_context(viewport={"width": ancho, "height": 800}, java_script_enabled=js).new_page()
+def abre(navegador, url, ancho, js=True):
+    c = navegador.new_context(viewport={"width": ancho, "height": 800}, java_script_enabled=js)
+    g = c.new_page()
     g.goto(url)
-    return b, g
+    return c, g
 
 
-def test_en_movil_se_pliega_y_se_maneja_con_teclado(pagina):
-    with sync_playwright() as p:
-        for ancho in (320, 390, 768):
-            b, g = abre(p, pagina, ancho)
-            boton = g.get_by_role("button", name="Menú")
-            assert boton.get_attribute("aria-expanded") == "false" and not g.get_by_role("navigation").is_visible()
-            boton.focus(); g.keyboard.press("Enter")
-            assert boton.get_attribute("aria-expanded") == "true" and g.get_by_role("navigation").is_visible()
-            enlaces = g.get_by_role("navigation").get_by_role("link")
-            assert enlaces.count() == 11 and all(enlaces.nth(i).bounding_box()["height"] >= 48 for i in range(11))
-            assert g.locator("nav [aria-current=page]").count() == 1
-            g.keyboard.press("Tab"); assert g.evaluate("document.activeElement.textContent") == "Escuchar"
-            g.keyboard.press("Escape")
-            assert boton.get_attribute("aria-expanded") == "false" and g.evaluate("document.activeElement.id") == "boton-menu"
-            assert g.evaluate("document.documentElement.scrollWidth") <= ancho
-            b.close()
+def test_en_movil_se_pliega_y_se_maneja_con_teclado(navegador, pagina):
+    for ancho in (320, 390, 768):
+        c, g = abre(navegador, pagina, ancho)
+        boton = g.get_by_role("button", name="Menú")
+        assert boton.get_attribute("aria-expanded") == "false" and not g.get_by_role("navigation").is_visible()
+        boton.focus(); g.keyboard.press("Enter")
+        assert boton.get_attribute("aria-expanded") == "true" and g.get_by_role("navigation").is_visible()
+        enlaces = g.get_by_role("navigation").get_by_role("link")
+        assert enlaces.count() == 11 and all(enlaces.nth(i).bounding_box()["height"] >= 48 for i in range(11))
+        assert g.locator("nav [aria-current=page]").count() == 1
+        g.keyboard.press("Tab"); assert g.evaluate("document.activeElement.textContent") == "Escuchar"
+        g.keyboard.press("Escape")
+        assert boton.get_attribute("aria-expanded") == "false" and g.evaluate("document.activeElement.id") == "boton-menu"
+        assert g.evaluate("document.documentElement.scrollWidth") <= ancho
+        c.close()
 
 
-def test_en_ordenador_y_sin_javascript_se_ve_entero(pagina):
-    with sync_playwright() as p:
-        for ancho, js in ((1280, True), (390, False)):
-            b, g = abre(p, pagina, ancho, js)
-            assert not g.locator("#boton-menu").is_visible() and g.get_by_role("navigation").is_visible()
-            b.close()
+def test_en_ordenador_y_sin_javascript_se_ve_entero(navegador, pagina):
+    for ancho, js in ((1280, True), (390, False)):
+        c, g = abre(navegador, pagina, ancho, js)
+        assert not g.locator("#boton-menu").is_visible() and g.get_by_role("navigation").is_visible()
+        c.close()
