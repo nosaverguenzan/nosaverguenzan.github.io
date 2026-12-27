@@ -11,7 +11,7 @@ Web de la enmienda a la totalidad «Ustedes NOS AVERGÜENZAN», de La Sinstituci
 | `index.html`, `enmienda/`, `sumarse/`, `verificacion/`, `prensa/`, `contacto/`, `privacidad/`, `instituciones/`, `noticias/` | Páginas de la web. |
 | `descargas/` | PDF oficiales de la enmienda. **No deben modificarse**: su huella SHA-256 está publicada en `/verificacion/`. |
 | `imprenta/` + `assets/js/imprenta_bridge.js` | La Imprenta: biblioteca libertaria verificable por SHA-256, lectura, búsqueda y exportación a PDF, EPUB y MD. |
-| `assets/db/` | Biblioteca web: `catalogo_global.json` y los bloques SQLite (el bloque 1, comprimido o no según lo que sepa hacer el navegador). |
+| `assets/db/` | Biblioteca web: `catalogo_global.json` y los bloques SQLite (el bloque 1, comprimido o no según lo que sepa hacer el navegador). Desde el 27-12-2026, sin los prólogos, biografías y notas de editores modernos de seis obras; los demás párrafos conservan su número. |
 | `escuchar/` + `assets/js/escuchar.js` | Escuchar: las obras en castellano de la biblioteca, para leer o escuchar con la voz del dispositivo. Las páginas las escribe `tools/escuchar_libros.py` a partir de `assets/db/`; no se editan a mano. |
 | `assets/rss/fuentes.json` + `tools/hemeroteca_rss.py` | Hemeroteca RSS: GitHub Actions recoge las noticias de los últimos 30 días (sin CORS) al publicar y cada 3 horas. |
 | `constitucion/`, `engine/`, `tests/` | Auditoría de la Constitución artículo por artículo y su motor (el conector del BOE se sustituirá por el cartucho legal). |
