@@ -1,33 +1,41 @@
 ---
 layout: base
 ---
-<section class="banda portada-heroe">
+<section class="portada-heroe" aria-labelledby="titular">
   <div class="contenedor">
-    <p class="antetitulo">Enmienda a la totalidad y reclamación universal de derechos humanos</p>
-    <h1 class="titulo-grande">Ustedes<br><span class="sin-corte">NOS AVERGÜENZAN</span></h1>
-    <div class="fila-heroe">
-      <div class="principal">
-        <p class="entradilla-grande">EL PUEBLO SOBERANO DEL REINO DE ESPAÑA pide la revisión total de la Constitución por el procedimiento del artículo 168 y la reparación de los agravios que quince movimientos sociales han denunciado durante décadas.</p>
+    <div class="apertura">
+      <div>
+        <p class="antetitulo">Enmienda a la totalidad y reclamación universal de derechos humanos</p>
+        <h1 class="titulo-grande" id="titular">Ustedes NOS <span>AVERGÜENZAN</span></h1>
+      </div>
+      <div>
+        <p class="entradilla-grande"><span class="sujeto">EL PUEBLO SOBERANO DEL REINO DE ESPAÑA</span> pide la revisión total de la Constitución por el procedimiento del artículo 168 y la reparación de los agravios que quince movimientos sociales han denunciado durante décadas.</p>
         <div class="botones">
-          <a class="boton boton-lleno" href="{{ '/enmienda/' | relative_url }}">Leer la enmienda</a>
-          <a class="boton boton-hueco" href="{{ '/sumarse/#firmar' | relative_url }}">Adherirse</a>
-          <a class="boton boton-hueco" href="{{ '/sumarse/#caso' | relative_url }}">Aportar un caso</a>
+          <a class="boton boton-lleno" href="{{ '/enmienda/' | relative_url }}">Leer la enmienda <span aria-hidden="true">→</span></a>
+          <a href="{{ '/sumarse/#firmar' | relative_url }}">Adherirse</a>
+          <a href="{{ '/sumarse/#caso' | relative_url }}">Aportar un caso</a>
         </div>
       </div>
-      <aside class="estado" aria-label="Estado del procedimiento">
+    </div>
+    <aside class="estado" aria-label="Estado del procedimiento">
+      <div>
         <p class="antetitulo">Estado del procedimiento</p>
         <p class="estado-titulo">{{ site.data.estado.estado }}</p>
-        <p class="estado-datos">
-          {% include fecha.html fecha=site.data.estado.fecha %}<br>
-          N.º de registro: <code>{{ site.data.estado.registro }}</code>
-          {% if site.data.estado.expediente != "" and site.data.estado.expediente %}<br>N.º de expediente: <code>{{ site.data.estado.expediente }}</code>{% endif %}
-        </p>
-      </aside>
-    </div>
+      </div>
+      <div>
+        <p class="antetitulo">Fecha de presentación</p>
+        <time datetime="{{ site.data.estado.fecha }}">{% include fecha.html fecha=site.data.estado.fecha %}</time>
+      </div>
+      <div>
+        <p class="antetitulo">N.º de registro</p>
+        <code>{{ site.data.estado.registro }}</code>
+        {% if site.data.estado.expediente != "" and site.data.estado.expediente %}<br>N.º de expediente <code>{{ site.data.estado.expediente }}</code>{% endif %}
+      </div>
+    </aside>
   </div>
 </section>
 
-<section class="seccion" style="border-top:0">
+<section class="seccion peticiones">
   <div class="contenedor">
     <h2>Qué pide la enmienda</h2>
     <p class="intro">Que el orden constitucional de 1978 vuelva a su titular, el pueblo soberano.</p>
@@ -139,8 +147,8 @@ layout: base
 <section class="seccion seccion-gris" aria-label="Seguir las novedades">
   <div class="contenedor">
     <h2>Seguir las novedades</h2>
-    <p class="intro" style="margin-bottom:20px">Las novedades del procedimiento se publican en la sección de noticias y en el canal RSS, que puede seguir con cualquier lector de noticias sin dar ningún dato personal.</p>
-    <div class="botones" style="margin-top:0">
+    <p class="intro">Las novedades del procedimiento se publican en la sección de noticias y en el canal RSS, que puede seguir con cualquier lector de noticias sin dar ningún dato personal.</p>
+    <div class="botones">
       <a class="boton boton-negro" href="{{ '/feed.xml' | relative_url }}">Canal RSS</a>
       <a class="boton" href="{{ '/noticias/' | relative_url }}">Noticias</a>
     </div>

@@ -4,14 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="theme-color" content="#faf9f5">
 {% seo %}
 {% feed_meta %}
+<link rel="icon" type="image/svg+xml" href="{{ '/assets/img/emblema-15m.svg' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/css/estilo.css' | relative_url }}">
+{% if page.aplicacion == 'imprenta' %}
+<link rel="stylesheet" href="{{ '/assets/css/imprenta.css' | relative_url }}">
+{% elsif page.aplicacion == 'constitucion' %}
+<link rel="stylesheet" href="{{ '/constitucion/styles.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/constitucion/print.css' | relative_url }}" media="print">
+{% endif %}
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 {% include cabecera.html %}
-<main id="contenido">
+<main id="contenido" tabindex="-1">
 {{ content }}
 </main>
 {% include pie.html %}

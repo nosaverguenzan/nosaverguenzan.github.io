@@ -1,70 +1,76 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>La Sinstitución - Auditoría Constitucional y BOE</title>
-  <link rel="stylesheet" href="styles.css?v=17">
-  <link rel="stylesheet" href="print.css" media="print">
-</head>
-<body>
-  <header>
-    <h1>LA SINSTITUCION</h1>
-    <p class="subtitle">Auditoría Constitucional Forense y Monitor Diario BOE</p>
-  </header>
+---
+layout: base
+title: "La Sinstitución · Constitución y BOE"
+description: "Auditoría constitucional forense, fichas de lectura y monitor diario del BOE."
+aplicacion: constitucion
+---
+<header class="banda titulo-pagina">
+  <div class="contenedor">
+    <p class="antetitulo">Constitución y BOE</p>
+    <h1>La Sinstitución</h1>
+    <p class="entradilla">Auditoría constitucional forense y monitor diario del BOE.</p>
+  </div>
+</header>
 
-  <nav class="barra-nav">
-    <a href="../" class="btn">← Web Principal</a>
-    <button id="tab-docs" class="btn btn-active">Constitución y BOE</button>
-    <button id="tab-ia" class="btn">Consultor IA (Manual Técnico)</button>
-    <a href="./data/llms.txt" download="compendio_sinstitucion.md" class="btn">Descargar Compendio (.MD)</a>
-  </nav>
+<div class="sinstitucion contenedor">
+  <div class="barra-nav no-print">
+    <div role="group" aria-label="Modo de consulta" hidden id="modos-consulta">
+      <button id="tab-docs" aria-controls="panel-docs" aria-pressed="true">Fichas de lectura</button>
+      <button id="tab-ia" aria-controls="panel-consultor" aria-pressed="false">Consultor IA</button>
+    </div>
+    <a href="./data/llms.txt" download="compendio_sinstitucion.md">Descargar compendio (MD)</a>
+  </div>
+  <noscript>
+    <p>Para consultar las fichas sin JavaScript, <a href="./data/llms.txt">abre el compendio en texto</a>.</p>
+  </noscript>
 
-  <main>
-    <section id="panel-docs" class="layout-docs">
-      <aside class="sidebar-indice no-print">
-        <input type="search" id="buscador" class="buscador" style="margin-bottom:0.5rem;" placeholder="Buscar artículo (ej. 47), BOE o palabra...">
-        <div class="filtros-bloque">
-          <button class="btn-filtro activo" data-bloque="todos">Todos</button>
-          <button class="btn-filtro" data-bloque="derechos">Derechos</button>
-          <button class="btn-filtro" data-bloque="instituciones">Instituciones</button>
-          <button class="btn-filtro" data-bloque="boe">BOE / TC</button>
+  <div id="panel-docs" class="layout-docs" hidden>
+    <aside class="sidebar-indice no-print" id="indice" aria-label="Índice de documentos">
+      <label for="buscador">Buscar en el índice</label>
+      <input type="search" id="buscador" placeholder="Artículo, BOE o palabra" aria-controls="lista-resultados" autocomplete="off">
+      <a class="saltar-ficha" href="#visor-ficha">Saltar a la ficha</a>
+      <details id="acordeon-indice" open>
+        <summary>Índice <span id="contador-docs" role="status" aria-atomic="true"></span></summary>
+        <div class="filtros-bloque" role="group" aria-label="Filtrar por bloque">
+          <button data-bloque="todos" aria-pressed="true">Todos</button>
+          <button data-bloque="derechos" aria-pressed="false">Derechos</button>
+          <button data-bloque="instituciones" aria-pressed="false">Instituciones</button>
+          <button data-bloque="boe" aria-pressed="false">BOE / TC</button>
         </div>
-        <details id="acordeon-indice" open>
-          <summary class="resumen-indice">Índice Constitucional y BOE (<span id="contador-docs">0</span>)</summary>
-          <div class="contenido-indice">
-            <div id="lista-resultados" class="lista-compacta"></div>
-          </div>
-        </details>
-      </aside>
-
-      <div class="columna-lectura">
-        <div class="banda-boe no-print" style="background:#111;color:#fff;border-color:#111;">
-          <strong>SECCIÓN EN CONSTRUCCIÓN Y DESPLIEGUE DOCTRINAL:</strong> Incorporando progresivamente los 185 preceptos de la Constitución Española y conectando el monitor automático diario del BOE.
+        <div id="lista-resultados"></div>
+        <div id="sin-resultados" hidden>
+          <p>El índice no tiene coincidencias para esta selección.</p>
+          <button class="btn" id="restablecer">Ver todo el índice</button>
         </div>
+      </details>
+    </aside>
 
-        <article id="visor-ficha" class="ficha">
-          <div class="acciones-ficha no-print">
-            <button id="btn-imprimir" class="btn btn-primary">Imprimir / Guardar PDF (A4)</button>
-            <button id="btn-vista" class="btn">Vista Rápida / Completa</button>
-            <button id="btn-copiar-ia" class="btn">Analizar en Consultor IA</button>
-          </div>
-          <div id="contenido-ficha">Cargando documento...</div>
-        </article>
-      </div>
-    </section>
+    <div class="columna-lectura">
+      <p class="aviso-obra no-print"><strong>Sección en construcción.</strong> Estamos incorporando los 185 preceptos de la Constitución española y conectando el monitor diario del BOE.</p>
+      <article id="visor-ficha" aria-label="Ficha de lectura" tabindex="-1">
+        <div class="acciones-ficha no-print" hidden>
+          <button id="btn-vista" class="btn" aria-pressed="false" aria-controls="contenido-ficha" title="Mostrar únicamente las secciones I y VI">Vista rápida</button>
+          <button id="btn-imprimir" class="btn" aria-label="Imprimir o guardar PDF en A4" title="Imprimir o guardar PDF en A4">Imprimir</button>
+          <button id="btn-copiar-ia" class="btn" aria-label="Analizar en el consultor IA" title="Abrir la cita en el consultor IA">Analizar</button>
+        </div>
+        <p id="aviso-rapida" hidden>Vista rápida · Solo las secciones I y VI</p>
+        <div id="contenido-ficha"><p role="status">Cargando el índice…</p></div>
+        <a class="volver-indice no-print" href="#buscador">Volver al índice</a>
+      </article>
+    </div>
+  </div>
 
-    <section id="panel-consultor" class="oculto ficha">
-      <h2>Consultor Doctrinal (MÁSTER PROMPT 1.0)</h2>
-      <p>Pega un artículo del BOE o resolución para generar el prompt de auditoría.</p>
-      <textarea id="input-ia" placeholder="Pega aquí el texto o referencia del BOE..."></textarea>
-      <div style="margin-top:0.75rem;display:flex;gap:0.5rem;">
-        <button id="btn-copiar-prompt" class="btn btn-primary">Copiar Prompt de Auditoría</button>
-        <button id="btn-imprimir-ia" class="btn">Imprimir</button>
-      </div>
-      <pre id="salida-ia" class="salida-prompt"></pre>
-    </section>
-  </main>
-  <script src="app.js?v=17"></script>
-</body>
-</html>
+  <section id="panel-consultor" aria-labelledby="nombre-consultor" hidden>
+    <h2 id="nombre-consultor">Consultor doctrinal</h2>
+    <p class="version-consultor">Manual técnico · MÁSTER PROMPT 1.0</p>
+    <label class="no-print" for="input-ia">Pega un artículo del BOE o una resolución para generar el prompt de auditoría.</label>
+    <textarea id="input-ia" class="no-print" rows="8" placeholder="Texto o referencia del BOE"></textarea>
+    <div class="acciones-consultor no-print">
+      <button id="btn-copiar-prompt" class="btn principal">Copiar prompt de auditoría</button>
+      <button id="btn-imprimir-ia" class="btn">Imprimir</button>
+    </div>
+    <p role="status" id="mensaje-ia" class="no-print"></p>
+    <pre id="salida-ia" tabindex="0" hidden></pre>
+  </section>
+</div>
+<script src="./app.js?v=18" defer></script>

@@ -1,0 +1,252 @@
+/* La Imprenta · interfaz y folios. El resto de la web conserva su propia composición. */
+#adb-app, .descarga-imprenta {
+  color: var(--negro);
+  overflow-wrap: anywhere;
+  font: 1.1rem/1.6 var(--serif);
+}
+#adb-app [hidden] { display: none !important; }
+#adb-app :where(input, select, button, .btno), .descarga-imprenta .b {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  border: 1px solid var(--gris-medio);
+  border-radius: 0;
+  padding: .62rem .9rem;
+  font: 600 .92rem/1.32 var(--sans);
+  color: var(--negro);
+  background: var(--blanco);
+}
+#adb-app :is(input:not([type=checkbox]), select) {
+  font-size: 1rem;
+  font-weight: 400;
+  min-height: 50px;
+}
+#adb-app input::placeholder { color: var(--gris-medio); opacity: 1; }
+#adb-app :where(button, select, summary, label[for], input[type=checkbox], input[type=file]) { cursor: pointer; }
+#adb-app :is(button,.btno), .descarga-imprenta .b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .55rem;
+  text-align: center;
+  text-decoration: none;
+}
+#adb-app :is(.btn,.tbtn[aria-selected=true],[aria-pressed=true],[aria-expanded=true]), .descarga-imprenta .b {
+  background: var(--negro);
+  border-color: var(--negro);
+  color: var(--blanco);
+}
+#adb-app .btn { padding-inline: 1.35rem; }
+#adb-app .btno { background: transparent; border-color: var(--enlace); }
+#adb-app :is(.btno,.enlace,summary), .descarga-imprenta .b.sec {
+  color: var(--enlace);
+}
+#adb-app :is(.btno,.enlace):visited, .descarga-imprenta .b:visited { color: var(--visitado); background-color: var(--blanco); }
+#adb-app .enlace, #adb-app summary {
+  padding: .48rem 0;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .23em;
+  text-decoration-thickness: 1px;
+  text-align: left;
+  font: 600 .96rem/1.45 var(--sans);
+}
+#adb-app summary { min-height: 44px; }
+#adb-app button:disabled { cursor: progress; }
+#adb-app :is(button,.btno):is(:hover,:active):not(:disabled),
+.descarga-imprenta .b:is(:hover,:active) {
+  background: var(--ambar);
+  border-color: var(--negro);
+  color: var(--negro);
+}
+#adb-app .enlace:is(:hover,:active):not(:disabled), #adb-app summary:is(:hover,:active) {
+  color: var(--negro);
+  background: var(--ambar);
+  text-decoration-thickness: 2px;
+}
+#adb-app :focus-visible, .descarga-imprenta :focus-visible {
+  outline: 3px solid var(--negro);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--foco);
+}
+#adb-app :is(button,a,summary):focus-visible, .descarga-imprenta .b:focus-visible {
+  background: var(--foco);
+  color: var(--negro);
+}
+#adb-app .st-err, #adb-app .error { color: var(--negro); font-weight: 700; border-inline-start: 4px solid var(--ambar); padding-inline-start: .7em; }
+#adb-app .btn.st-err { background: var(--ambar); border: 1px solid var(--negro); }
+#adb-app .st-wait, #adb-app button:disabled { background: var(--gris-fondo); color: var(--gris-texto); }
+#adb-app .tabs {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  border-block: 1px solid var(--negro);
+  margin: 0 0 clamp(1.6rem,4vw,3rem);
+}
+#adb-app .tbtn {
+  border: 0;
+  padding: .8rem .35rem;
+  min-height: 52px;
+  font-size: clamp(.85rem,1.3vw,1rem);
+  color: var(--enlace);
+  background: transparent;
+}
+#adb-app .tbtn[aria-selected=true] { background: var(--negro); color: var(--blanco); box-shadow: inset 0 -4px var(--ambar); }
+#adb-app .tbtn:focus-visible { z-index: 1; }
+#adb-app h2, #adb-app h3 { margin: 0 0 .7rem; font-family: var(--serif); line-height: 1.13; }
+#adb-app h2 { font-size: clamp(1.75rem,3vw,2.4rem); letter-spacing: -.025em; }
+#adb-app h3 { font-size: clamp(1.32rem,2.4vw,1.65rem); letter-spacing: -.02em; }
+#adb-app p { margin: 0 0 1rem; }
+#adb-app :is(.meta,.huella) {
+  font: 400 .9rem/1.48 var(--sans);
+  color: var(--gris-medio);
+  letter-spacing: normal;
+  text-transform: none;
+}
+#adb-app .meta:empty { margin: 0; }
+#adb-app .rotulo {
+  display: block;
+  margin: 0 0 .6rem;
+  font: 700 .79rem/1.5 var(--sans);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+  color: var(--negro);
+  border-inline-start: 4px solid var(--ambar);
+  padding-inline-start: .7em;
+}
+#adb-app .acciones, #adb-app .consulta {
+  display: flex;
+  gap: .65rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#adb-app .consulta { margin: 1.2rem 0 .5rem; align-items: stretch; }
+#adb-app .consulta input { flex: 1 1 16rem; }
+#adb-app .consulta select { flex: 0 1 14rem; }
+#adb-app .ayuda { margin: .45rem 0 1rem; }
+#adb-app .ayuda[open] { border-left: 3px solid var(--ambar); padding-inline: 1rem; }
+#adb-app dl {
+  margin: .5rem 0 1.5rem;
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: .3rem 1.3rem;
+  font-size: 1rem;
+}
+#adb-app dd { margin: 0; }
+#adb-app code { font: .9rem/1.55 var(--mono); }
+#adb-app #explorar {
+  margin: clamp(1rem,3vw,2.6rem) 0 1.4rem;
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  border-block: 1px solid var(--negro);
+  padding-block: 1.7rem;
+}
+#adb-app #explorar > div {
+  padding: 0 clamp(1rem,2vw,2.2rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+#adb-app #explorar > div:first-child { padding-left: 0; }
+#adb-app #explorar > div:last-child { padding-right: 0; }
+#adb-app #explorar > div+div { border-left: 1px solid var(--gris-linea); }
+#adb-app #explorar p:not(.rotulo) { margin-bottom: .65rem; }
+#adb-app #explorar .enlace { margin-top: auto; }
+#adb-app .filtros { gap: .3rem 1.25rem; font: .95rem/1.4 var(--sans); }
+#adb-app .filtros label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+#adb-app #min-p { width: 5rem; min-height: 44px; padding: .4rem; }
+#adb-app #hid-ok { width: 1.3rem; height: 1.3rem; min-height: auto; accent-color: var(--negro); }
+#adb-app #abc { display: flex; gap: .22rem; flex-wrap: wrap; margin-block: 1rem; }
+#adb-app #abc button { flex: 1 1 44px; padding: .5rem .3rem; }
+#adb-app #abc button:last-child { flex-basis: 5.5rem; }
+#adb-app .registro, #adb-app #lista-feeds>div {
+  padding-block: 1.15rem;
+  border-top: 1px solid var(--gris-linea);
+}
+#adb-app :is(.ficha-libro, #lista-feeds>div,.titulo-rss) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .85rem;
+  flex-wrap: wrap;
+}
+#adb-app :is(.ficha-libro,#lista-feeds>div)>div:first-child { flex: 1 1 26rem; min-width: 0; }
+#adb-app .ficha-libro h3 { margin-bottom: .3rem; font-size: 1.34rem; }
+#adb-app .ficha-libro p { margin-bottom: 0; }
+#adb-app .capitulos { display: grid; margin-top: 1rem; justify-items: start; }
+#adb-app .cita, #adb-app :is(#vis,#t3,#t4,#t6) { max-width: 48rem; margin-inline: auto; }
+#adb-app .cita { background: var(--papel); border-top: 1px solid var(--gris-linea); padding: 1.5rem 0; }
+#adb-app .frag { content-visibility: auto; contain-intrinsic-size: auto 220px; }
+#adb-app .huella { display: block; font: .82rem/1.48 var(--mono); }
+#adb-app .frag { padding-block: 1rem; border-top: 1px solid var(--gris-linea); white-space: pre-wrap; }
+#adb-app .frag .huella { margin-bottom: .5rem; }
+#adb-app .lector-acciones {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--negro);
+  margin-bottom: 1.5rem;
+}
+#adb-app .lector-acciones .btn { margin-right: auto; }
+#adb-app :is(#vis,#busc-box) { scroll-margin-top: 1rem; }
+#adb-app .flotantes {
+  display: flex;
+  gap: .4rem;
+  position: sticky;
+  bottom: max(.75rem,env(safe-area-inset-bottom));
+  width: fit-content;
+  margin: 1rem 0 0 auto;
+  z-index: 2;
+}
+#adb-app .fbtn { min-width: 44px; padding: .4rem; font-size: 1.25rem; background: var(--negro); color: var(--blanco); }
+#adb-app .copia-temporal { position: fixed; left: -10000px; }
+#adb-app #adb-dl-bar, #adb-app .aviso {
+  background: var(--gris-fondo);
+  border-left: 3px solid var(--ambar);
+  padding: 1rem;
+  font: 1rem/1.6 var(--sans);
+  margin-bottom: 1rem;
+}
+#adb-app #adb-dl-bar :is(button,a) { margin: .6rem .5rem 0 0; }
+#adb-app #lista-feeds :is(span,strong) { display: block; }
+#adb-app :is(.titulo-rss,#t5 .consulta,#t5 .acciones,#t6 select,#t6 h3) { margin-bottom: 1rem; }
+#adb-app #t5 .consulta input { flex-basis: 14rem; }
+#adb-app #fsha { box-sizing: border-box; }
+#adb-app #out4 { font: .95rem/1.5 var(--mono); margin-top: 1rem; }
+#adb-app #t6 .ayuda { margin-top: 1.5rem; }
+#adb-app #t6 :is(h3,code) { margin-top: 1.3rem; }
+.descarga-imprenta { background: var(--papel); }
+.descarga-imprenta main { max-width: 38rem; margin: 10vh auto; padding: 1.4rem; }
+.descarga-imprenta h1 { font-size: clamp(2rem,4vw,3rem); margin-block: 1rem; }
+.descarga-imprenta .b { display: flex; width: 100%; }
+.descarga-imprenta .b.sec { background: transparent; border-color: var(--enlace); }
+.descarga-imprenta #nota { color: var(--gris-medio); font: .95rem/1.5 var(--sans); }
+
+@media (max-width: 960px) {
+  #adb-app .tabs { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; }
+  #adb-app .tbtn { border-bottom: 1px solid var(--gris-linea); }
+}
+@media (max-width: 720px) {
+  #adb-app #explorar { display: block; padding-block: 0; }
+  #adb-app #explorar > div, #adb-app #explorar > div+div { padding: 1.35rem 0 .75rem; border-left: none; }
+  #adb-app #explorar > div+div { border-top: 1px solid var(--gris-linea); }
+  #adb-app .consulta input { flex-basis: 100%; width: 100%; }
+  #adb-app .consulta select, #adb-app #t5 .consulta input { flex: 1 1 8rem; }
+  #adb-app .consulta .btn { flex: 1 0 auto; padding-inline: .75rem; }
+  #adb-app dl { grid-template-columns: 1fr; }
+  #adb-app dd { margin-bottom: .65rem; }
+}
+@media (max-width: 490px) {
+  #adb-app .tabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #adb-app .tbtn { min-height: 46px; }
+  #adb-app .consulta select { flex: 1 1 10.4rem; width: 10.4rem; padding-inline: .5rem; }
+  #adb-app .consulta .btn { flex: 1 0 auto; padding-inline: .5rem; }
+  #adb-app .lector-acciones { gap: .35rem; }
+  #adb-app .lector-acciones :is(.btn,.btno) { padding-inline: .6rem; }
+  #adb-app :is(#t5 .acciones,#t5 .consulta,#t5 .acciones > :is(button,a)) { width: 100%; }
+  #adb-app #t5 .consulta input { flex-basis: 100%; }
+}
+@media print {
+  #adb-app :is(.flotantes,.tabs,.acciones,button) { display: none; }
+  #adb-app :is(.cita,.frag) { content-visibility: visible; }
+}

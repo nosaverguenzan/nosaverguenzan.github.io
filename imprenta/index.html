@@ -1,99 +1,560 @@
 ---
 layout: pagina
-antetitulo: ARCHIVO DOCTRINAL Y HEMEROTECA
+aplicacion: imprenta
+antetitulo: Archivo doctrinal y hemeroteca
 title: La Imprenta
-entradilla: Biblioteca libertaria verificable por SHA-256 y gestor de prensa libre.
+entradilla: Biblioteca libertaria y archivo de prensa libre. Consulte las fuentes, lea las obras o guárdelas en su dispositivo.
 permalink: /imprenta/
 ---
-<script src="/assets/js/imprenta_bridge.js?v=88"></script>
-<style>
-:root{--bg:#FAFAFA;--fg:#111;--mut:#555;--brd:#111;--crd:#FFF;--fnt:Georgia,serif}*{box-sizing:border-box}
-#adb-app{font-family:monospace;color:#111}
-#adb-app .adb-top{background:#000;color:#fff;padding:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-header h1{margin:0;font-size:1.45rem;letter-spacing:.06em;font-weight:normal}
-header p{margin:4px 0 0;font-family:sans-serif;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#CCC}
-#apoyo{display:none;color:var(--bg);border:1px solid #666;padding:5px 9px;font-family:sans-serif;font-size:.74rem;text-decoration:none}
-.wrap{max-width:820px;margin:0 auto;padding:14px 14px 80px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--brd);padding-bottom:12px}
-.tbtn{background:var(--crd);color:var(--fg);border:1px solid var(--brd);padding:7px 11px;font-family:sans-serif;font-size:.8rem;cursor:pointer}
-.tbtn.on{background:var(--fg);color:var(--bg);font-weight:bold}
-.pnl{display:none}.pnl.on{display:block}
-.box{background:var(--crd);border:1px solid var(--brd);padding:14px;margin-bottom:14px}
-input,select{padding:9px;border:1px solid var(--brd);background:var(--bg);font-family:var(--fnt);font-size:.95rem}
-.btn{background:var(--fg);color:var(--bg);border:1px solid var(--brd);padding:9px 14px;font-family:sans-serif;font-size:.8rem;cursor:pointer}
-.btno{background:var(--crd);color:var(--fg);border:1px solid var(--brd);padding:5px 9px;font-family:sans-serif;font-size:.76rem;cursor:pointer;margin:2px}
-.cita{border-top:2px solid var(--brd);padding:12px 0;margin-top:10px}
-.meta{font-family:monospace;font-size:.74rem;color:var(--mut);word-break:break-all;margin-bottom:6px}
-.frag{padding:12px 0;border-bottom:1px solid #DDD;white-space:pre-wrap}
-.fbtn{position:fixed;right:16px;background:#111;color:#FFF;border:1px solid #FFF;width:42px;height:42px;font-size:1.2rem;cursor:pointer;display:none;z-index:99}
-#ncap{bottom:70px}#top{bottom:20px}
-
-.st-idle { border: 2px solid #111 !important; transition: border-color .2s; }
-.st-wait { border: 3px solid #888888 !important; color: #555 !important; }
-.st-err  { border: 3px solid #e85d8a !important; }
-.st-ok   { border: 3px solid #22a06b !important; }
-
-
-html, body { max-width: 100vw; overflow-x: hidden; box-sizing: border-box; }
-*, *::before, *::after { box-sizing: border-box; }
-.box, .pnl, p, span, div, h1, h2, h3 { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
-code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; display: inline-block; max-width: 100%; }
-.btn, .btno, label.btno, a.btno, select, input { max-width: 100%; white-space: normal; line-height: 1.3; text-align: center; }
-
-
-#adb-app .adb-top h1{color:#fff;margin:0 0 4px;font-size:1.4rem;letter-spacing:.04em}#adb-app .adb-top p{color:#ccc;margin:0;font-size:.78rem;letter-spacing:.06em}
-#adb-app button, #adb-app .btno { flex-shrink: 0; white-space: nowrap; width: auto; min-width: max-content; }
-#adb-app .card > div, #adb-app .item > div { min-width: 0; overflow-wrap: break-word; }
-#apoyo{display:none!important}
-</style>
-<div id="adb-app"><header id="hdr"><div><h1 id="htit">THE ANARCHIST DATABASE</h1><p id="hsub">Emulador de Bibliotecas Offline</p></div><a id="apoyo" target="_blank" rel="noopener">☕ Apoyar</a></header>
-<div class="wrap">
-<div class="tabs">
-<button class="tbtn on" onclick="tab('t1',this)">I. Consultor</button>
-<button class="tbtn" onclick="tab('t2',this);cat()">II. Índice</button>
-<button class="tbtn" onclick="tab('t3',this)">III. Tríada A/B/C</button>
-<button class="tbtn" onclick="tab('t4',this)">IV. SHA-256</button>
-<button class="tbtn" onclick="tab('t5',this);cargarFeeds()">V. Fuentes RSS</button><button class="tbtn" onclick="tab('t6',this)">VI. Ajustes</button>
-</div>
-<div id="vis" class="box" style="display:none">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #111;padding-bottom:8px;margin-bottom:10px"><button class="btn" onclick="cerrarLector(true)">← Volver</button><div><button class="btno" onclick="expObra('epub')">EPUB</button><button class="btno" onclick="expObra('md')">MD</button><button class="btno" onclick="expObra('print')">PDF Completo</button></div></div>
-  <h3 id="ltit" style="margin-top:0"></h3><div id="ltxt"></div><div id="lfin" class="meta" style="text-align:center;padding:16px">— Desliza para lectura continua —</div>
-</div>
-<div id="t1" class="pnl on">
-  <div id="busc-box" class="box">
-    <div style="display:flex;gap:6px"><input id="q" style="flex:1" placeholder="Buscar concepto, autor o booleano..." onkeydown="if(event.key==='Enter')rag()"><button class="btno" onclick="toggle('ayuda-q')">?</button></div>
-    <div id="ayuda-q" style="display:none;font-size:.82rem;background:#F3F3F3;padding:10px;margin:8px 0;border-left:2px solid #111"><strong>Operadores FTS5 (en MAYÚSCULAS):</strong><br>• <code>"apoyo mutuo"</code> · <code>federacion AND municipio</code> · <code>proudhon OR bakunin</code> · <code>asamblea NOT estado</code> · <code>autogest*</code> · <code>NEAR(propiedad robo, 10)</code></div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-buscar-main" class="btn st-idle"  onclick="rag()">Consultar Cerebro Offline</button><select id="lang-q"><option value="">Idioma: Todos</option><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></div>
+<div id="adb-app">
+  <noscript><p>El consultor necesita JavaScript. Puede <a href="{{ '/escuchar/' | relative_url }}">leer las obras en castellano</a> sin activarlo.</p></noscript>
+  <div class="tabs" role="tablist" aria-label="Herramientas de La Imprenta">
+    <button class="tbtn" role="tab" id="btn-t1" aria-controls="t1" aria-selected="true">I. Consultor</button>
+    <button class="tbtn" role="tab" id="btn-t2" aria-controls="t2" aria-selected="false" tabindex="-1">II. Índice</button>
+    <button class="tbtn" role="tab" id="btn-t3" aria-controls="t3" aria-selected="false" tabindex="-1">III. Tríada A/B/C</button>
+    <button class="tbtn" role="tab" id="btn-t4" aria-controls="t4" aria-selected="false" tabindex="-1">IV. SHA-256</button>
+    <button class="tbtn" role="tab" id="btn-t5" aria-controls="t5" aria-selected="false" tabindex="-1">V. Fuentes RSS</button>
+    <button class="tbtn" role="tab" id="btn-t6" aria-controls="t6" aria-selected="false" tabindex="-1">VI. Ajustes</button>
   </div>
-  <div id="res"><div class="box" style="border-left:4px solid #111;background:#FFF"><div class="meta" style="color:#111;font-weight:bold">VERSIÓN BETA EN DESARROLLO · DOMINIO PÚBLICO CC0</div><h3 style="margin:6px 0">Bienvenido a The Anarchist Database</h3><p style="margin:6px 0">Una imprenta criptográfica de bolsillo y emulador de bibliotecas <strong>100 % offline</strong>. Consulta decenas de miles de obras filosóficas, históricas y libertarias verificadas mediante huella <strong>SHA-256</strong>, léelas en flujo continuo o expórtalas listas para tu e-book (EPUB, Markdown y PDF).</p><p class="meta" style="margin-bottom:0">Escribe un concepto arriba para comenzar o explora el catálogo alfabético en <strong>II. Índice</strong>.</p></div></div>
+
+  <article id="vis" aria-labelledby="ltit" hidden>
+    <div class="acciones lector-acciones">
+      <button class="btn" onclick="cerrarLector(true)">← Volver</button>
+      <button class="btno" onclick="expObra('epub')" aria-label="Exportar como EPUB">EPUB</button>
+      <button class="btno" onclick="expObra('md')" aria-label="Exportar como MD (Markdown)">MD</button>
+      <button class="btno" onclick="expObra('print')" aria-label="Imprimir o guardar como PDF">PDF</button>
+    </div>
+    <p class="rotulo" id="lautor"></p>
+    <h2 id="ltit" tabindex="-1"></h2>
+    <div id="ltxt"></div>
+    <p id="lfin" class="meta" role="status"></p>
+    <button class="btno" id="mas-lectura" onclick="mas()">Continuar la lectura</button>
+  </article>
+  <div id="t1" role="tabpanel" aria-labelledby="btn-t1">
+    <form id="busc-box" role="search" aria-label="Consultor" onsubmit="event.preventDefault();rag()">
+      <h2><label for="q">Buscar en la biblioteca</label></h2>
+      <div class="consulta">
+        <input type="search" id="q" placeholder="Concepto, autor o título" required>
+        <select id="lang-q" aria-label="Idioma de la obra">
+          <option value="">Todos los idiomas</option>
+          <option value="es">Español</option><option value="en">Inglés</option>
+          <option value="ja">Japonés</option><option value="ru">Ruso</option>
+          <option value="sea">Otros (sea)</option>
+        </select>
+        <button id="btn-buscar-main" type="submit" class="btn">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+          Buscar
+        </button>
+      </div>
+      <details class="ayuda">
+        <summary>Cómo afinar la búsqueda</summary>
+        <dl>
+          <dt><code>"apoyo mutuo"</code></dt><dd>Una expresión literal.</dd>
+          <dt><code>federación AND municipio</code></dt><dd>Ambas palabras.</dd>
+          <dt><code>proudhon OR bakunin</code></dt><dd>Una de las dos o ambas.</dd>
+          <dt><code>asamblea NOT estado</code></dt><dd>La primera palabra sin la segunda.</dd>
+        </dl>
+      </details>
+      <p class="meta" id="estado-consulta" role="status"></p>
+    </form>
+    <div id="res"></div>
+    <button class="btno" id="mas-resultados" onclick="rag(true)" hidden>Mostrar más resultados</button>
+    <div id="explorar">
+      <div>
+        <p class="rotulo">Biblioteca</p>
+        <h3>De la A a la Z</h3>
+        <p>Explore el índice por autor o título. Puede abrir un capítulo o llevarse el libro en EPUB, Markdown o PDF.</p>
+        <button class="enlace" onclick="abrirPanel('t2')">Consultar el índice <span aria-hidden="true">→</span></button>
+      </div>
+      <div>
+        <p class="rotulo">Hemeroteca</p>
+        <h3>Prensa libre</h3>
+        <p>Lea noticias de los últimos treinta días, añada sus propios medios y gestione las suscripciones RSS.</p>
+        <button class="enlace" onclick="abrirPanel('t5')">Ver las fuentes <span aria-hidden="true">→</span></button>
+      </div>
+      <div>
+        <p class="rotulo">Lectura en voz alta</p>
+        <h3>Escuchar</h3>
+        <p>Abra una obra en castellano para leerla o escucharla con la voz del dispositivo. Puede elegir el ritmo.</p>
+        <a class="enlace" href="{{ '/escuchar/' | relative_url }}">Abrir la colección <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <p class="meta" id="nota-local">La primera consulta carga los archivos necesarios desde la web. La búsqueda se ejecuta en este navegador.</p>
+  </div>
+
+  <div id="t2" role="tabpanel" aria-labelledby="btn-t2" hidden>
+    <div id="cat-box">
+      <h2><label for="qc">Índice de obras</label></h2>
+      <form class="consulta" onsubmit="event.preventDefault();cat()">
+        <input id="qc" type="search" placeholder="Filtrar por autor o título" oninput="filtrarCatalogo()">
+        <select id="ord-rss" hidden aria-label="Ordenar las noticias" onchange="localStorage.setItem('adb_ord_rss',this.value);letraCat='';cat()">
+          <option value="noticia">Título de la noticia (A–Z)</option><option value="medio">Medio (A–Z)</option><option value="fecha">Más recientes primero</option>
+        </select>
+        <button id="btn-buscar-ind" class="btn" type="submit">Buscar</button>
+      </form>
+      <div class="acciones filtros">
+        <label><input type="checkbox" id="hid-ok" onchange="cat()"> Ocultar leídos</label>
+        <label>Páginas mínimas <input type="number" id="min-p" inputmode="numeric" value="1" min="1" onchange="cat()"></label>
+        <button class="enlace" onclick="rstH()">Reiniciar historial</button>
+      </div>
+      <div id="abc" role="group" aria-label="Filtrar por inicial"></div>
+      <p class="meta" id="cuenta" role="status"></p>
+      <div id="cat"></div>
+      <button class="btno" id="mas-indice" onclick="masIndice()" hidden>Mostrar más títulos</button>
+    </div>
+  </div>
+
+  <div id="t3" role="tabpanel" aria-labelledby="btn-t3" hidden>
+    <h2>La Tríada Institucional</h2>
+    <p class="aviso"><strong>En desarrollo.</strong> La simulación y la auditoría están disponibles en la aplicación The Anarchist Database. Esta edición web solo muestra sus parámetros.</p>
+    <ol type="A">
+      <li><strong>Coop-ERP.</strong> Reparto de plusvalía y crédito mutuo.</li>
+      <li><strong>Demos-Gov.</strong> Votación Schulze y revocación.</li>
+      <li><strong>Fiscal-Commons.</strong> Presupuesto común con techo administrativo.</li>
+    </ol>
+    <details class="ayuda">
+      <summary>Parámetros de ejemplo de Coop-ERP</summary>
+      <p>Para un excedente de 100.000 céntimos y un valor de tau de 1.000 (10 %), el reparto se formula como <code>100 % − tau</code>.</p>
+    </details>
+  </div>
+
+  <div id="t4" role="tabpanel" aria-labelledby="btn-t4" hidden>
+    <h2>Calcular una huella SHA-256</h2>
+    <p>Seleccione un archivo y compare el resultado con una referencia de confianza. El archivo se procesa en este dispositivo.</p>
+    <label class="rotulo" for="fsha">Archivo local</label>
+    <input type="file" id="fsha" onchange="sha()">
+    <p id="out4" role="status"></p>
+  </div>
+
+  <div id="t5" role="tabpanel" aria-labelledby="btn-t5" hidden>
+    <div class="acciones titulo-rss">
+      <h2>Fuentes de prensa</h2>
+      <button class="btn" onclick="abrirHemerotecaRss()">Leer noticias <span aria-hidden="true">→</span></button>
+    </div>
+    <p>Al leer noticias se activa la hemeroteca. Puede volver a la biblioteca desde <button class="enlace" onclick="abrirPanel('t6')">Ajustes</button>.</p>
+    <form class="consulta" onsubmit="event.preventDefault();addFeed()">
+      <input id="rss-nom" aria-label="Nombre del medio, opcional" placeholder="Nombre del medio (opcional)">
+      <input id="rss-url" type="url" pattern="https?://.+" title="Indique la dirección completa del canal RSS, con http o https" required aria-label="Dirección del canal RSS" placeholder="https://ejemplo.org/feed">
+      <button id="btn-add-rss" class="btn">Añadir fuente</button>
+    </form>
+    <div class="acciones">
+      <button id="btn-sync-rss" class="btn" onclick="syncAllRss()">Sincronizar todas</button>
+      <button id="btn-chk-rss" class="btno" onclick="comprobarFuentes()">Comprobar fuentes</button>
+    </div>
+    <details class="ayuda">
+      <summary>Importar, exportar o depurar la lista</summary>
+      <div class="acciones">
+        <button id="lbl-imp-xml" class="btno" onclick="document.getElementById('imp-xml').click()">Importar XML / OPML</button>
+        <input type="file" hidden id="imp-xml" accept=".xml,.opml,text/xml" onchange="impXml(this)">
+        <button type="button" class="btno" id="exportar-opml">Exportar XML / OPML</button>
+        <button class="btno" onclick="purgarRss()">Quitar duplicados</button>
+        <button class="btno" onclick="quitarCaidas()">Quitar las que no responden</button>
+      </div>
+    </details>
+    <p class="meta" id="rss-last-sync"></p>
+    <p class="meta" id="rss-msg" role="status"></p>
+    <p class="meta" id="rss-out" role="status"></p>
+    <div id="lista-feeds"></div>
+  </div>
+
+  <div id="t6" role="tabpanel" aria-labelledby="btn-t6" hidden>
+    <h2>Ajustes de lectura</h2>
+    <label for="sel-cart" class="rotulo">Cartucho activo</label>
+    <select id="sel-cart" onchange="chgCart(this.value)"></select>
+    <p>Elija la biblioteca de obras o la hemeroteca RSS para utilizar el consultor y el índice con esa colección.</p>
+    <h3>Importar una colección</h3>
+    <p>Puede abrir un cartucho SQLite, sin comprimir o en formato gzip. El cartucho importado permanece activo hasta que recargue la página.</p>
+    <button id="lbl-imp-cart" class="btno" onclick="if(window.AndroidNativo){AndroidNativo.abrirSelectorCartucho();}else{document.getElementById('inp-cart-web').click();}">Importar cartucho (.sqlite / .sqlite.gz)</button>
+    <input id="inp-cart-web" type="file" hidden onchange="impCart(this)">
+    <p id="imp-out" role="status" class="meta"></p>
+    <details class="ayuda">
+      <summary>Manual de la aplicación</summary>
+      <h3>Crear un cartucho desde el móvil</h3>
+      <code>python3 ~/ecosistema_demotico/src/crear_cartucho.py /sdcard/Download/mis_libros mi_cartucho</code>
+      <h3>Cambiar la apariencia de la aplicación local</h3>
+      <p>Edite el título, el subtítulo, los colores y la fuente en <code>~/ecosistema_demotico/config_nodo.json</code>.</p>
+      <h3>Exportar un libro</h3>
+      <p>Abra la obra y elija EPUB, MD o PDF en la barra de lectura.</p>
+    </details>
+  </div>
+  <div class="flotantes" id="atajos" hidden>
+    <button class="fbtn" id="ncap" aria-label="Siguiente capítulo o cita" onclick="sigCap()">↓</button>
+    <button class="fbtn" id="top" aria-label="Volver arriba" onclick="irArriba()">↑</button>
+  </div>
 </div>
-<div id="t2" class="pnl"><div id="cat-box" class="box"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center"><select id="ord-rss" style="display:none" title="Cómo se ordenan las noticias por letras" onchange="localStorage.setItem('adb_ord_rss',this.value);letraCat='';cat()"><option value="noticia">Orden: título de la noticia (A–Z)</option><option value="medio">Orden: medio (A–Z)</option><option value="fecha">Orden: más recientes primero</option></select><input id="qc" style="flex:1;min-width:160px" placeholder="Filtrar por autor o título..." oninput="letraCat='';cat()"><button id="btn-buscar-ind" class="btno st-idle" onclick="window._buscandoInd=true;cat()">Buscar</button><button class="btno" onclick="rstH()">Reset leídos</button><label style="font-size:.8rem"><input type="checkbox" id="hid-ok" onchange="cat()"> Ocultar leídos</label><span style="font-size:.8rem">Mín. págs: <input type="number" id="min-p" value="1" min="1" style="width:55px;padding:4px" onchange="cat()"></span></div><div id="abc" style="display:flex;flex-wrap:wrap;gap:3px;margin:8px 0"></div><div id="cat"></div></div></div>
-<div id="t3" class="pnl"><div class="box"><div style="border:2px solid #111;padding:10px;margin-bottom:14px;background:#f4f4f4"><strong>PRÓXIMAMENTE · Módulo en desarrollo</strong><br><span class="meta">La Tríada Institucional aún está en fase de desarrollo y no está operativa en esta versión beta.</span></div><h3>La Tríada Institucional (Sin Tokens · Enteros INT_ONLY)</h3><p style="font-size:.9rem">• <strong>A. Coop-ERP:</strong> Reparto de plusvalía (<code>100% - tau</code>) y crédito mutuo.<br>• <strong>B. Demos-Gov:</strong> Votación Schulze y revocación.<br>• <strong>C. Fiscal-Commons:</strong> Presupuesto común con techo administrativo.</p><hr style="border:0;border-top:1px solid #CCC;margin:12px 0"><label>Excedente (céntimos):</label><input type="number" id="exc" value="100000" style="width:100%;margin:4px 0 10px"><label>Tau (1000 = 10%):</label><input type="number" id="tau" value="1000" style="width:100%;margin:4px 0 10px"><button class="btn" onclick="sim()">Simular Reparto Coop-ERP</button> <button class="btno" onclick="audV63()">Auditar Invariantes V7.3 (Mochila + Poda O(1) + RLVR)</button><pre id="out3" style="background:#F0F0F0;padding:10px;overflow-x:auto;font-size:.82rem"></pre></div></div>
-<div id="t4" class="pnl"><div class="box"><h3>Verificación SHA-256 Local</h3><input type="file" id="fsha" onchange="sha()"><div id="out4" class="meta" style="margin-top:10px;color:#111"></div></div></div>
-<div id="t5" class="pnl"><div class="box"><h3>Gestión de Fuentes RSS</h3><p class="meta">Añade o elimina canales RSS/Atom individualmente o importa/exporta listas en formato XML / OPML:</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><input id="rss-nom" placeholder="Nombre del medio (opcional)" style="flex:1;min-width:140px"><input id="rss-url" placeholder="https://ejemplo.org" style="flex:2;min-width:190px"><button id="btn-add-rss" class="btn st-idle" onclick="addFeed()">Añadir fuente</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><label id="lbl-imp-xml" class="btno st-idle" style="display:inline-block;cursor:pointer">Importar XML / OPML<input type="file" accept=".xml,.opml,text/xml" style="display:none" onchange="impXml(this)"></label><a class="btno" href="/api/feeds/export_xml" style="text-decoration:none">Exportar XML / OPML</a><button id="btn-sync-rss" class="btn st-idle" onclick="syncAllRss()">↻ Sincronizar todas</button><button id="btn-chk-rss" class="btno st-idle" onclick="comprobarFuentes()">✓ Comprobar fuentes</button><button class="btno" onclick="quitarCaidas()">Quitar las que no responden</button><button type="button" class="btn" onclick="abrirHemerotecaRss()">📰 Leer noticias (cambiar a cartucho RSS)</button><p class="meta" style="margin:8px 0;border-left:2px solid #111;padding-left:8px;"><strong>Nota:</strong> Las noticias sincronizadas se guardan en el cartucho <code>rss_feed.sqlite (Hemeroteca RSS Local)</code>. Para leerlas o buscar en ellas, cambia al cartucho RSS con el botón <strong>📰 Leer noticias</strong> o desde <strong>VI. Ajustes</strong>.</p><button class="btno" onclick="purgarRss()">Purgar morralla</button></div><div id="rss-last-sync" class="meta" style="margin:6px 0;font-weight:bold"></div><div id="rss-msg" class="meta" style="margin:6px 0;color:#111"></div><div id="rss-out" class="meta" style="margin:6px 0;color:#111"></div><div id="lista-feeds" style="margin-top:12px"></div></div></div><div id="t6" class="pnl"><div class="box"><h3>Ajustes y Manual del Emulador</h3><p><strong>Cartucho activo:</strong><br><select id="sel-cart" style="width:100%;margin-top:6px" onchange="chgCart(this.value)"></select></p><p class="meta" style="border-left:3px solid #111;padding-left:8px;margin:10px 0"><strong>CÓMO FUNCIONA ESTA EDICIÓN WEB:</strong> El catálogo completo (A–Z y #) y el corpus doctrinal ya están integrados automáticamente por bloques sin necesidad de descargar ni descomprimir archivos de 161 MB (739 obras verificadas CC0 / Creative Commons). Si quieres leer, buscar o exportar tus fuentes de prensa libre, selecciona <code>rss_feed.sqlite (Hemeroteca RSS Local)</code> en el desplegable superior y sincroniza tus canales en la pestaña <strong>V. Fuentes RSS</strong>. También puedes cargar abajo cualquier cartucho <code>.sqlite</code> propio.</p><div style="margin:10px 0"><button id="lbl-imp-cart" class="btno st-idle" onclick="if(window.AndroidNativo){AndroidNativo.abrirSelectorCartucho();}else{document.getElementById('inp-cart-web').click();}">Importar cartucho (.sqlite / .sqlite.gz)</button><input id="inp-cart-web" type="file" style="display:none" onchange="impCart(this)"><div id="imp-out" class="meta" style="margin-top:6px;color:#111"></div></div><hr style="border:0;border-top:1px solid #CCC;margin:16px 0"><p><strong>1. Crear cartucho propio desde el móvil:</strong><br><code>python3 ~/ecosistema_demotico/src/crear_cartucho.py /sdcard/Download/mis_libros mi_cartucho</code></p><p><strong>2. Cambiar Skin y Marca:</strong><br>Edita <code>~/ecosistema_demotico/config_nodo.json</code> (título, subtítulo, colores <code>bg/fg/card</code>, fuente y <code>url_apoyo</code>).</p><p><strong>3. Exportar a E-book:</strong><br>Abre cualquier obra y pulsa <strong>EPUB</strong>, <strong>MD</strong> o <strong>PDF Completo</strong>.</p></div></div>
-</div><button id="ncap" class="fbtn" title="Siguiente" onclick="sigCap()">↓</button><button id="top" class="fbtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
-</div>
-<script src="{{ '/assets/js/sql-wasm.js' | relative_url }}"></script>
+
+<script src="{{ '/assets/js/imprenta_bridge.js' | relative_url }}?v=89"></script>
 <script>
-let oidAct=0,fragAct=0,load=false,fin=false,volverA="t1",offRag=0,qRag="",numCita=0,loadRag=false,finRag=false,letraCat="A",ctrlLector=null;
-setInterval(()=>{const near=(window.innerHeight+window.scrollY)>=document.documentElement.scrollHeight-850;if(!near)return;if(oidAct&&!load&&!fin)mas();else if(!oidAct&&qRag&&!loadRag&&!finRag&&document.getElementById("t1").classList.contains("on"))rag(true);},350);
-function toggle(id){const e=document.getElementById(id);e.style.display=e.style.display==="none"?"block":"none";}
-function tab(id,b){sessionStorage.setItem("tabAct",id);cerrarLector(false);document.querySelectorAll(".pnl").forEach(p=>p.classList.remove("on"));document.querySelectorAll(".tbtn").forEach(x=>x.classList.remove("on"));document.getElementById(id).classList.add("on");if(b)b.classList.add("on");else{const i=["t1","t2","t3","t4","t5","t6"].indexOf(id);if(i>=0)document.querySelectorAll(".tbtn").item(i).classList.add("on");}if(id==="t2")cat();}
-async function initCfg(){const r=await fetch("/api/config"),d=await r.json(),c=d.cfg;document.getElementById("htit").textContent=c.titulo;document.getElementById("hsub").textContent=c.subtitulo;document.documentElement.style.setProperty("--bg",c.skin.bg);document.documentElement.style.setProperty("--fg",c.skin.fg);document.documentElement.style.setProperty("--crd",c.skin.card);document.documentElement.style.setProperty("--fnt",c.skin.fuente);if(c.url_apoyo){const a=document.getElementById("apoyo");a.href=c.url_apoyo;a.style.display="inline-block";}document.getElementById("sel-cart").innerHTML=d.cartuchos.map(x=>`<option value="${x}" ${x===c.cartucho_activo?"selected":""}>${x}</option>`).join("");}
-async function chgCart(c){await fetch("/api/cambiar_cartucho?c="+encodeURIComponent(c),{method:"POST"});location.reload();}
-async function rag(masRes=false){if(!masRes){cerrarLector(false);qRag=document.getElementById("q").value.trim();if(!qRag)return;offRag=0;numCita=0;finRag=false;document.getElementById("res").innerHTML="";}const lg=document.getElementById("lang-q").value;if(loadRag||finRag)return;loadRag=true;const r=await fetch(`/api/buscar?q=${encodeURIComponent(qRag)}&lang=${encodeURIComponent(lg)}&off=${offRag}`),d=await r.json();loadRag=false;if(!d.length){finRag=true;if(!masRes)document.getElementById("res").innerHTML="<p>Sin resultados.</p>";return;}const html=d.map(x=>`<div class="cita"><div style="font-family:sans-serif;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;font-weight:bold">${x.autor}</div><strong style="font-size:1.08rem">${++numCita}. ${x.obra}</strong><div class="meta">${x.fuente&&!x.fuente.startsWith("Cerebro_")?x.fuente+" · ":""}${x.capitulo} · ${x.pagina} · SHA-256: ${x.sha256}</div><div>${x.texto.replace(/</g,"&lt;")}</div><div style="margin-top:8px"><button class="btno" onclick="cp(this)">Copiar</button><button class="btno" onclick="abrirLector(${x.obra_id},${x.cap_inicio},'t1')">${x.tiene_cap?"Ir al capítulo":"Leer desde cita"}</button><button class="btno" onclick="abrirLector(${x.obra_id},${x.obra_inicio},'t1')">Leer obra entera</button></div></div>`).join("");document.getElementById("res").insertAdjacentHTML("beforeend",html);document.getElementById("ncap").style.display="block";document.getElementById("top").style.display="block";offRag+=180;}
-function cp(b){const c=b.closest(".cita");const t=c?c.innerText.split("Copiar").shift().trim():"";const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.left="-9999px";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,99999);document.execCommand("copy");ta.remove();if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{});b.textContent="Copiado ✓";setTimeout(()=>b.textContent="Copiar",1500);}
-function abrirLector(oid,ini,origen){window.oidAbierto=Number(oid)||0;volverA=origen||sessionStorage.getItem("tabAct")||"t1";if(ctrlLector)ctrlLector.abort();ctrlLector=new AbortController();document.getElementById("busc-box").style.display="none";document.getElementById("res").style.display="none";document.getElementById("cat-box").style.display="none";document.getElementById("vis").style.display="block";document.getElementById("ncap").style.display="block";document.getElementById("top").style.display="block";document.getElementById("ltxt").innerHTML="";oidAct=oid;fragAct=ini;fin=false;load=false;window.scrollTo(0,0);mas();}
-function cerrarLector(volverTab=false){document.getElementById("adb-dl-bar")?.remove();if(ctrlLector)ctrlLector.abort();oidAct=0;load=false;document.getElementById("vis").style.display="none";document.getElementById("ncap").style.display="none";document.getElementById("top").style.display="none";document.getElementById("busc-box").style.display="block";document.getElementById("res").style.display="block";document.getElementById("cat-box").style.display="block";if(volverTab&&volverA==="t2")cat();}
-async function cat(){const esRss=((document.getElementById("sel-cart")?.value||"")+" "+(localStorage.getItem("adb_web_cart_v12")||"")).toLowerCase().includes("rss"),ord=document.getElementById("ord-rss");if(ord){ord.style.display=esRss?"inline-block":"none";ord.value=localStorage.getItem("adb_ord_rss")||"noticia";}if(esRss&&!window._rssIdxIni){window._rssIdxIni=true;letraCat="";}const q=document.getElementById("qc").value.trim(),r=await fetch(`/api/catalogo?q=${encodeURIComponent(q)}&letra=${encodeURIComponent(letraCat)}${esRss?"&orden="+encodeURIComponent(ord?ord.value:"noticia"):""}`),d=await r.json();document.getElementById("abc").innerHTML="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l=>`<button class="btno" style="${letraCat===l?'background:#111;color:#FFF':''}" onclick="letraCat='${l}';document.getElementById('qc').value='';cat()">${l}</button>`).join("")+`<button class="btno" style="${letraCat===''?'background:#111;color:#FFF':''}" onclick="letraCat='';document.getElementById('qc').value='';cat()">Todas</button>`;const hid=document.getElementById("hid-ok")&&document.getElementById("hid-ok").checked;const mp=parseInt(document.getElementById("min-p")?.value||"1",10);document.getElementById("cat").innerHTML=d.obras.filter(o=>(!hid||!o.completado)&&o.paginas>=mp).map(o=>`<div style="border-bottom:1px solid #CCC;padding:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div><div style="font-family:sans-serif;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;font-weight:bold">${o.autor}</div><strong>${o.titulo}</strong> <span class="meta">(${o.paginas} págs · ${o.completado?"Leído ✓":"En curso"})</span></div><div><button class="btno" onclick="verCaps(${o.id})">+ Capítulos</button><button class="btno" onclick="abrirLector(${o.id},${o.ultimo},'t2')">Leer</button></div></div><div id="caps-${o.id}" style="display:none;padding:6px 0 4px 12px"></div></div>`).join("");}
-async function verCaps(oid){const box=document.getElementById("caps-"+oid);if(box.style.display==="block"){box.style.display="none";return;}const r=await fetch("/api/capitulos?oid="+oid),cs=await r.json();box.innerHTML=cs.length?cs.map(c=>`<div class="meta"><a href="#" onclick="abrirLector(${oid},${c.inicio},'t2');return false">↳ ${c.titulo}</a></div>`).join(""):"<div class='meta'>Obra de sección única.</div>";box.style.display="block";}
-async function rstH(){if(!confirm("¿Reiniciar historial?"))return;await fetch("/api/reset_historial",{method:"POST"});cat();}
-async function mas(){load=true;const oidReq=oidAct;let d;try{const r=await fetch(`/api/leer_obra?oid=${oidReq}&inicio=${fragAct}`,{signal:ctrlLector?.signal});d=await r.json();}catch(e){load=false;return;}if(oidAct!==oidReq){load=false;return;}const c=document.getElementById("ltxt");if(d.titulo)document.getElementById("ltit").textContent=d.titulo;if(!d.fragmentos||!d.fragmentos.length){if(d.siguiente_oid){oidAct=d.siguiente_oid;fragAct=-1;const sep=document.createElement("div");sep.style.borderTop="3px double #111";sep.style.margin="28px 0";c.appendChild(sep);load=false;mas();return;}fin=true;document.getElementById("lfin").textContent="— Fin del cartucho —";load=false;return;}let blk=c.querySelector(`.obra-blk[data-oid="${oidAct}"]`);if(!blk){blk=document.createElement("div");blk.className="obra-blk";blk.dataset.oid=oidAct;c.appendChild(blk);}d.fragmentos.forEach(f=>{const div=document.createElement("div");div.className="frag";div.innerHTML=`<div class="meta">#${f.indice} · ${f.sha256.slice(0,16)}...</div>${f.texto.replace(/</g,"&lt;")}`;blk.appendChild(div);});const blks=c.querySelectorAll(".obra-blk");if(blks.length>3)c.firstElementChild.remove();if(blk.children.length>60)blk.firstElementChild.remove();fragAct=d.fragmentos.slice(-1).pop().indice+1;load=false;if(document.documentElement.scrollHeight<window.innerHeight+300)mas();}
-async function sigCap(){if(!oidAct){const nxt=Array.from(document.querySelectorAll(".cita")).find(c=>c.getBoundingClientRect().top>50);if(nxt)nxt.scrollIntoView({behavior:"smooth"});return;}const r=await fetch(`/api/sig_capitulo?oid=${oidAct}&frag=${fragAct}`),d=await r.json();if(d.oid)abrirLector(d.oid,d.inicio,volverA);}
-const TRIADA_WEB="La Tríada se simula en la app The Anarchist Database (Android y escritorio), que incluye su motor de cálculo. En esta versión web todavía no está disponible.";
-function audV63(){document.getElementById("out3").textContent=TRIADA_WEB;}function sim(){document.getElementById("out3").textContent=TRIADA_WEB;}
-async function sha(){const f=document.getElementById("fsha").files.item(0);if(!f)return;const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());const h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");document.getElementById("out4").innerHTML=`<strong>${f.name}</strong> (${f.size} bytes)<br>SHA-256: ${h}`;}
-async function purgarRss(){document.getElementById("rss-out").textContent="Purgando artículos vacíos y duplicados...";const r=await fetch("/api/purgar_rss",{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=`✓ Purga completada: ${d.borradas} entradas basura/duplicadas eliminadas.`;}async function abrirHemerotecaRss(){
+const el = id => document.getElementById(id);
+const escapeHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const pestanas = [...document.querySelectorAll('#adb-app [role=tab]')];
+const movimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+let oidAct=0, fragAct=0, volverA='t1', origenLectura=null, ctrlLector=null;
+let offRag=0, qRag='', idioma='', numCita=0, loadRag=false;
+let letraCat='A', filtrado, turno=0, lista=[], mostrados=0;
+
+function tab(id) {
+  if(!pestanas.some(btn => btn.getAttribute('aria-controls')===id)) return;
+  sessionStorage.setItem('tabAct',id);
+  cerrarLector();
+  for(const btn of pestanas) {
+    const panel = el(btn.getAttribute('aria-controls'));
+    panel.hidden = panel.id!==id;
+    btn.setAttribute('aria-selected', String(!panel.hidden));
+    btn.tabIndex = panel.hidden ? -1 : 0;
+  }
+  el('atajos').hidden=!(id==='t1' && numCita);
+  if(id==='t2') cat();
+  if(id==='t5') cargarFeeds();
+}
+function abrirPanel(id) {
+  tab(id);
+  el('btn-'+id).focus();
+}
+pestanas.forEach((b,i) => {
+  b.addEventListener('click', () => tab(b.getAttribute('aria-controls')));
+  b.addEventListener('keydown', e => {
+    const n = pestanas.length;
+    const dest = {ArrowRight:(i+1)%n, ArrowLeft:(i+n-1)%n, Home:0, End:n-1}[e.key];
+    if(dest===undefined) return;
+    e.preventDefault();
+    abrirPanel(pestanas[dest].getAttribute('aria-controls'));
+  });
+});
+
+async function initCfg() {
+  const d=await (await fetch('/api/config')).json();
+  const act=d.cfg.cartucho_activo;
+  el('sel-cart').replaceChildren(...d.cartuchos.map(x => new Option(x,x,false,x===act)));
+  const rss = act===d.cartuchos[1], propio = act!==d.cartuchos[0] && !rss;
+  el('lang-q').hidden = rss || propio;
+  el('lang-q').value = '';
+  el('nota-local').hidden = rss || propio;
+  el('busc-box').querySelector('label').textContent = rss ? 'Buscar en la hemeroteca' : propio ? 'Buscar en el cartucho' : 'Buscar en la biblioteca';
+  el('cat-box').querySelector('label').textContent = rss ? 'Índice de noticias' : 'Índice de obras';
+  if(propio) {
+    el('res').replaceChildren();
+    el('estado-consulta').textContent='';
+    el('mas-resultados').hidden=true;
+    el('explorar').hidden=false;
+    letraCat='A';
+  }
+}
+async function chgCart(c) {
+  await fetch('/api/cambiar_cartucho?c='+encodeURIComponent(c),{method:'POST'});
+  location.reload();
+}
+
+async function rag(masRes=false) {
+  if(loadRag) return;
+  if(!masRes) {
+    qRag=el('q').value.trim();
+    if(!qRag) {el('estado-consulta').textContent='Escriba una palabra o un título.';el('q').focus();return;}
+    idioma=el('lang-q').value;
+    offRag=0;
+    numCita=0;
+    el('res').replaceChildren();
+    el('explorar').hidden=true;
+    el('atajos').hidden=true;
+  }
+  loadRag=true;
+  const btn=el('btn-buscar-main'), estado=el('estado-consulta');
+  btn.disabled=true;
+  el('mas-resultados').hidden=true;
+  el('res').setAttribute('aria-busy','true');
+  estado.textContent='Buscando en la colección… La primera consulta puede tardar.';
+  try {
+    const r=await fetch('/api/buscar?'+new URLSearchParams({q:qRag,lang:idioma,off:offRag}));
+    if(!r.ok) throw new Error('No se pudo cargar la colección.');
+    const d=await r.json();
+    if(!d.length) {
+      estado.textContent=numCita ? 'Fin de los resultados.' : 'Pruebe otras palabras o cambie de colección.';
+      if(!numCita) el('res').textContent='Sin resultados.';
+      return;
+    }
+    const html=d.map(x=>`<article class="cita">
+      <div class="texto-cita">
+        <p class="rotulo">${escapeHtml(x.autor)}</p>
+        <h3>${++numCita}. ${escapeHtml(x.obra)}</h3>
+        <p class="meta">${escapeHtml([x.fuente&&!x.fuente.startsWith('Cerebro_')?x.fuente:'',x.capitulo,x.pagina].filter(Boolean).join(' · '))}</p>
+        <p>${escapeHtml(x.texto)}</p>
+        ${x.sha256?'<p class="huella">SHA-256 · '+escapeHtml(x.sha256)+'</p>':''}
+      </div>
+      <div class="acciones">
+        <button class="btno" onclick="cp(this)">Copiar</button>
+        <button class="btno" onclick="abrirLector(${Number(x.obra_id)},${Number(x.cap_inicio)},'t1')">${x.tiene_cap?'Ir al capítulo':'Leer desde cita'}</button>
+        <button class="btn" onclick="abrirLector(${Number(x.obra_id)},${Number(x.obra_inicio)},'t1')">Leer obra entera</button>
+      </div></article>`).join('');
+    el('res').insertAdjacentHTML('beforeend',html);
+    estado.textContent=(numCita===1?'1 cita visible':numCita+' citas visibles')+' · «'+qRag+'»';
+    offRag+=d.length;
+    const esRSS=el('sel-cart').value==='rss_feed.sqlite (Hemeroteca RSS Local)';
+    el('mas-resultados').hidden=d.length<(esRSS?180:50);
+    if(!el('t1').hidden && !oidAct) el('atajos').hidden=false;
+  } catch(e) {
+    estado.textContent='No se pudo consultar la colección. Compruebe la conexión y vuelva a intentarlo.';
+    el('mas-resultados').hidden=!masRes;
+  } finally {
+    loadRag=false;
+    btn.disabled=false;
+    el('res').removeAttribute('aria-busy');
+  }
+}
+async function cp(b) {
+  const t=b.closest('.cita').querySelector('.texto-cita').innerText.trim();
+  try {
+    await navigator.clipboard.writeText(t);
+    b.textContent='Copiado';
+  } catch {
+    const ta=document.createElement('textarea');
+    ta.value=t;
+    ta.className='copia-temporal';
+    document.body.appendChild(ta);
+    ta.select();
+    b.textContent=document.execCommand('copy')?'Copiado':'Copia no disponible';
+    ta.remove();
+    b.focus();
+  }
+  setTimeout(()=>b.textContent='Copiar',2000);
+}
+
+function abrirLector(oid,ini,origen) {
+  if(!oidAct) origenLectura=document.activeElement;
+  volverA=origen || sessionStorage.getItem('tabAct') || 't1';
+  ctrlLector?.abort();
+  ctrlLector=new AbortController();
+  const activa = el('sel-cart').value;
+  el('ncap').hidden=activa==='rss_feed.sqlite (Hemeroteca RSS Local)';
+  window.oidAbierto=oidAct=Number(oid);
+  fragAct=ini;
+  el('adb-dl-bar')?.remove();
+  el('ltxt').replaceChildren();
+  el('ltit').textContent='Abriendo lectura…';
+  el('lautor').textContent='';
+  el('lfin').textContent='';
+  el('vis').hidden=false;
+  el('atajos').hidden=false;
+  el('adb-app').querySelector('.tabs').hidden=true;
+  el('adb-app').querySelectorAll('[role=tabpanel]').forEach(p=>p.hidden=true);
+  el('ltit').focus({preventScroll:true});
+  el('vis').scrollIntoView({block:'start'});
+  for(const b of el('vis').querySelectorAll('button.btno')) b.disabled=true;
+  mas();
+}
+function cerrarLector(volverTab=false) {
+  if(!oidAct) return;
+  el('adb-dl-bar')?.remove();
+  el('adb-print')?.remove();
+  el('adb-print-css')?.remove();
+  ctrlLector?.abort();
+  oidAct=0;
+  el('ltxt').replaceChildren();
+  el('vis').hidden=true;
+  el('atajos').hidden=true;
+  el('adb-app').querySelector('.tabs').hidden=false;
+  el('ncap').hidden=false;
+  window._adbModoAntologia=null;
+  if(volverTab) {
+    const control=origenLectura;
+    if(el('btn-'+volverA).getAttribute('aria-selected')==='true') el(volverA).hidden=false;
+    else tab(volverA);
+    if(volverA==='t1' && numCita) el('atajos').hidden=false;
+    if(control?.isConnected && control!==document.body) {
+      control.focus({preventScroll:true});
+      control.scrollIntoView({block:'center'});
+    } else el('btn-'+volverA).focus();
+  }
+}
+
+function filtrarCatalogo() {
+  letraCat='';
+  clearTimeout(filtrado);
+  filtrado=setTimeout(cat,160);
+}
+function letras() {
+  if(!el('abc').childElementCount) {
+    for(const l of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ#','']) {
+      const b=document.createElement('button');
+      b.className='btno';
+      b.textContent=l||'Todas';
+      if(l==='#') b.setAttribute('aria-label','Inicial distinta de A a Z');
+      b.addEventListener('click',()=>{letraCat=l;el('qc').value='';cat();});
+      el('abc').appendChild(b);
+    }
+  }
+  for(const b of el('abc').children) b.setAttribute('aria-pressed',String((letraCat||'Todas')===b.textContent));
+}
+async function cat() {
+  clearTimeout(filtrado);
+  const t=++turno;
+  const esRss=el('sel-cart').value==='rss_feed.sqlite (Hemeroteca RSS Local)';
+  const ord=el('ord-rss');
+  ord.hidden=!esRss;
+  ord.value=localStorage.getItem('adb_ord_rss')||'noticia';
+  if(esRss && !window._rssIdxIni) {window._rssIdxIni=true;letraCat='';}
+  letras();
+  const q=el('qc').value.trim();
+  const parametros=new URLSearchParams({q,letra:letraCat});
+  if(esRss) parametros.set('orden',ord.value);
+  const cont=el('cat');
+  cont.setAttribute('aria-busy','true');
+  el('cuenta').textContent='Cargando el índice…';
+  el('mas-indice').hidden=true;
+  try {
+    const r=await fetch('/api/catalogo?'+parametros);
+    if(!r.ok) throw new Error();
+    const d=await r.json();
+    if(t!==turno) return;
+    const min=el('min-p').valueAsNumber || 1;
+    lista=d.obras.filter(o=>(!el('hid-ok').checked||!o.completado)&&o.paginas>=min);
+    mostrados=0;
+    cont.replaceChildren();
+    masIndice();
+  } catch {
+    if(t!==turno) return;
+    cont.replaceChildren();
+    el('cuenta').textContent='No se pudo cargar el índice. Vuelva a intentarlo.';
+  } finally {
+    if(t===turno) cont.removeAttribute('aria-busy');
+  }
+}
+function masIndice() {
+  const desde=mostrados, lote=lista.slice(desde,desde+48);
+  mostrados+=lote.length;
+  const html=lote.map(o=>{
+    const id=Number(o.id);
+    return `<div class="registro">
+      <div class="ficha-libro">
+        <div>
+          <p class="rotulo">${escapeHtml(o.autor)}</p>
+          <h3>${escapeHtml(o.titulo)}</h3>
+          <p class="meta">${Number(o.paginas)} ${o.paginas===1?'página':'páginas'}${o.completado?' · Leído':''}</p>
+        </div>
+        <div class="acciones">
+          ${el('ord-rss').hidden?`<button class="btno" aria-expanded="false" aria-controls="caps-${id}" onclick="verCaps(${id},this)">Capítulos</button>`:''}
+          <button class="btn" onclick="abrirLector(${id},${Number(o.ultimo)},'t2')">Leer</button>
+        </div>
+      </div>
+      <div id="caps-${id}" class="capitulos" hidden></div></div>`;
+  }).join('');
+  el('cat').insertAdjacentHTML('beforeend',html);
+  el('mas-indice').hidden=mostrados>=lista.length;
+  el('cuenta').textContent=!lista.length?'Sin coincidencias para estos filtros.':mostrados+' de '+lista.length+(lista.length===1?' título':' títulos');
+  if(desde) el('cat').children[desde]?.querySelector('button').focus();
+}
+async function verCaps(oid,boton) {
+  const caja=el('caps-'+oid);
+  caja.hidden=!caja.hidden;
+  boton.setAttribute('aria-expanded',String(!caja.hidden));
+  if(caja.hidden || caja.children.length) return;
+  caja.textContent='Cargando capítulos…';
+  try {
+    const cs=await (await fetch('/api/capitulos?oid='+oid)).json();
+    caja.innerHTML=cs.length?cs.map(c=>`<button class="enlace" onclick="abrirLector(${oid},${Number(c.inicio)},'t2')">${escapeHtml(c.titulo)}</button>`).join(''):'Obra de sección única.';
+  } catch {caja.textContent='No se pudo consultar el índice de capítulos.';}
+}
+async function rstH() {
+  if(!confirm('¿Reiniciar el historial de lectura de este navegador?')) return;
+  await fetch('/api/reset_historial',{method:'POST'});
+  cat();
+}
+
+async function mas() {
+  const control=ctrlLector, masBtn=el('mas-lectura');
+  if(!oidAct || control.cargando) return;
+  control.cargando=true;
+  masBtn.hidden=true;
+  el('lfin').textContent='Cargando lectura…';
+  try {
+    const r=await fetch('/api/leer_obra?'+new URLSearchParams({oid:oidAct,inicio:fragAct}),{signal:control.signal});
+    if(!r.ok) throw new Error();
+    const d=await r.json();
+    if(control.signal.aborted) return;
+    const cont=el('ltxt');
+    if(!d.fragmentos?.length) {
+      if(d.siguiente_oid) {
+        oidAct=d.siguiente_oid;
+        fragAct=d.siguiente_inicio||-1;
+        control.cargando=false;
+        return mas();
+      }
+      el('lfin').textContent='Fin de la colección.';
+      return;
+    }
+    if(!cont.childElementCount) {
+      for(const b of el('vis').querySelectorAll('button.btno')) b.disabled=false;
+      el('ltit').textContent=d.titulo||'Lectura';
+      el('lautor').textContent=d.autor||'';
+    } else if(d.titulo && d.titulo!==cont.dataset.titulo) {
+      const h=document.createElement('h3');
+      h.textContent=[d.autor,d.titulo].filter(Boolean).join(' · ');
+      cont.append(h);
+    }
+    cont.dataset.titulo=d.titulo||'';
+    const lote=document.createDocumentFragment();
+    for(const f of d.fragmentos) {
+      const p=document.createElement('div'),marca=document.createElement('span');
+      p.className='frag';
+      marca.className='huella';
+      marca.textContent='#'+f.indice+' · '+String(f.sha256||'').slice(0,16)+'…';
+      p.append(marca,document.createTextNode(f.texto));
+      lote.appendChild(p);
+    }
+    cont.appendChild(lote);
+    fragAct=d.fragmentos.at(-1).indice+1;
+    el('lfin').textContent='';
+    masBtn.hidden=false;
+  } catch {
+    if(!control.signal.aborted) {
+      el('lfin').textContent='No se pudo cargar la lectura. Vuelva a intentarlo.';
+      masBtn.disabled=false;
+      masBtn.hidden=false;
+    }
+  } finally {control.cargando=false;}
+}
+function irArriba() {
+  el(oidAct?'vis':'busc-box').scrollIntoView({behavior:movimiento()});
+}
+async function sigCap() {
+  if(!oidAct) {
+    const siguiente=Array.from(el('res').querySelectorAll('.cita')).find(c=>c.getBoundingClientRect().top>50);
+    siguiente?.scrollIntoView({behavior:movimiento()});
+    return;
+  }
+  const d=await (await fetch('/api/sig_capitulo?'+new URLSearchParams({oid:oidAct,frag:fragAct}))).json();
+  if(d.oid) abrirLector(d.oid,d.inicio,volverA);
+  else el('lfin').textContent='No hay otro capítulo disponible.';
+}
+// Sin temporizador permanente. Los botones también ofrecen lectura y paginación manual.
+if('IntersectionObserver' in window) {
+  const carga=new IntersectionObserver(entradas=>{
+    for(const e of entradas) {
+      if(!e.isIntersecting || e.target.hidden || document.hidden) continue;
+      if(e.target.id==='mas-lectura' && !el('lfin').textContent) mas();
+      if(e.target.id==='mas-resultados' && !el('t1').hidden) rag(true);
+    }
+  },{rootMargin:'0px 0px 400px'});
+  carga.observe(el('mas-lectura'));
+  carga.observe(el('mas-resultados'));
+}
+async function sha() {
+  const f=el('fsha').files[0];
+  if(!f) return;
+  const salida=el('out4');
+  salida.textContent='Calculando la huella…';
+  try {
+    const b=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());
+    if(f!==el('fsha').files[0]) return;
+    const h=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+    salida.textContent=f.name+' · '+f.size+' bytes · SHA-256 '+h;
+  } catch {salida.textContent='No se pudo calcular la huella en este navegador.';}
+}
+async function purgarRss() {
+  const d=await (await fetch('/api/purgar_rss',{method:'POST'})).json();
+  el('rss-out').textContent='Fuentes duplicadas eliminadas · '+d.eliminadas;
+  cargarFeeds();
+}
+async function abrirHemerotecaRss(){
   const sel=document.getElementById("sel-cart");
   const opt=sel&&Array.from(sel.options).find(o=>o.value.toLowerCase().includes("rss"));
   const target=opt?opt.value:"rss_feed.sqlite (Hemeroteca RSS Local)";
@@ -103,34 +564,57 @@ async function purgarRss(){document.getElementById("rss-out").textContent="Purga
   location.reload();
 }
 
-initCfg();const st=sessionStorage.getItem("tabAct");if(st&&st!=="t1")tab(st);
 
+initCfg().then(() => {
+  const panel=sessionStorage.getItem('tabAct');
+  if(panel && panel!=='t1') tab(panel);
+}).catch(() => {el('estado-consulta').textContent='No se pudo consultar la configuración local.';});
 function setEstado(id,est){const el=document.getElementById(id);if(!el)return;el.classList.remove("st-idle","st-wait","st-err","st-ok");el.classList.add(est);}
-function estadoFuente(e){if(!e)return "<span title='Sin comprobar' style='color:#888'>○ </span>";return e.ok?"<span title='Responde' style='color:#22a06b'>✓ </span>":"<span title='No responde' style='color:#e85d8a'>✗ </span>";}
-function detalleFuente(e){const via=e?(e.srv?" · vía servidor":" · desde tu navegador"):"";if(!e||!e.ok||!e.ult)return e&&e.ok===false?"<span class='meta' style='display:block;color:#e85d8a'>No responde"+via+(e.error?" ("+String(e.error).replace(/</g,"&lt;").slice(0,60)+")":"")+"</span>":"";const dias=Math.floor((Date.now()-e.ult)/864e5);return "<span class='meta' style='display:block'>Última noticia: "+new Date(e.ult).toLocaleDateString("es-ES")+(dias>30?" · <b>inactiva (+30 días)</b>":"")+(e.n?" · "+e.n+" en el feed":"")+via+"</span>";}
+
+async function cargarFeeds() {
+  const d=await (await fetch('/api/feeds')).json();
+  const box=el('lista-feeds');
+  el('rss-last-sync').textContent='Última sincronización · '+(d.last_sync||'Nunca');
+  box.innerHTML='<h3>'+d.feeds.length+' fuentes activas</h3>';
+  for(const f of d.feeds) {
+    const fila=document.createElement('div'), info=document.createElement('div');
+    const nombre=document.createElement('strong'),url=document.createElement('span');
+    const estado=document.createElement('span'),b=document.createElement('button');
+    nombre.textContent=f.nombre;
+    url.className=estado.className='meta';
+    url.textContent=f.url;
+    const e=f.estado;
+    if(!e) estado.textContent='Sin comprobar';
+    else {
+      estado.textContent=(e.ok?'Responde':'No responde')+(e.srv?' · servidor':' · navegador');
+      if(!e.ok) estado.classList.add('error');
+      if(e.ult) estado.textContent+=' · Última noticia '+new Date(e.ult).toLocaleDateString('es-ES');
+      if(e.error) estado.textContent+=' · '+String(e.error).slice(0,60);
+      if(e.n) estado.textContent+=' · '+e.n+' noticias';
+    }
+    info.append(nombre,url,estado);
+    b.textContent='Eliminar';
+    b.className='btno';
+    b.setAttribute('aria-label','Eliminar '+f.nombre);
+    b.addEventListener('click',()=>delFeed(encodeURIComponent(f.url)));
+    fila.append(info,b);
+    box.append(fila);
+  }
+}
 async function comprobarFuentes(){
   const b=document.getElementById("btn-chk-rss"),msg=document.getElementById("rss-msg");
-  setEstado("btn-chk-rss","st-wait");if(b)b.disabled=true;if(msg)msg.textContent="Comprobando fuentes desde tu navegador…";
-  try{const d=await (await fetch("/api/comprobar_fuentes",{method:"POST"})).json();setEstado("btn-chk-rss","st-ok");if(msg)msg.textContent="Comprobadas "+d.total+" fuentes: "+d.responden+" responden, "+d.fallan+" no responden."+(d.servidor?" Las de la lista oficial las comprueba el servidor cada 3 h (última: "+new Date(d.servidor).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+").":"")+(d.propias?" "+d.propias+" fuentes propias comprobadas desde tu navegador.":"");}
+  setEstado("btn-chk-rss","st-wait");if(b)b.disabled=true;if(msg)msg.textContent="Comprobando fuentes desde su navegador…";
+  try{const d=await (await fetch("/api/comprobar_fuentes",{method:"POST"})).json();setEstado("btn-chk-rss","st-ok");if(msg)msg.textContent="Comprobadas "+d.total+" fuentes: "+d.responden+" responden, "+d.fallan+" no responden."+(d.servidor?" Las de la lista oficial las comprueba el servidor cada 3 h (última: "+new Date(d.servidor).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+").":"")+(d.propias?" "+d.propias+" fuentes propias comprobadas desde su navegador.":"");}
   catch(e){setEstado("btn-chk-rss","st-err");if(msg)msg.textContent="Error al comprobar: "+e.message;}
   finally{if(b)b.disabled=false;cargarFeeds();}
 }
 async function quitarCaidas(){
-  if(!confirm("¿Quitar de la lista las fuentes marcadas con ✗ (no responden)?"))return;
+  if(!confirm("¿Quitar de la lista las fuentes que no responden?"))return;
   const d=await (await fetch("/api/quitar_caidas",{method:"POST"})).json();document.getElementById("rss-msg").textContent="Quitadas "+d.quitadas+" fuentes que no respondían.";cargarFeeds();
-}
-async function cargarFeeds(){
-  const r=await fetch("/api/feeds");const d=await r.json();
-  const box=document.getElementById("lista-feeds");if(!box)return;
-  const ls=document.getElementById("rss-last-sync");if(ls)ls.textContent="Última sincronización: "+(d.last_sync||"Nunca");box.innerHTML="<p class='meta'><strong>"+d.feeds.length+" fuentes activas:</strong></p>"+d.feeds.map(f=>
-    "<div style='border:1px solid #111;padding:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px'>" +
-    "<div style='overflow:hidden'><strong style='display:block'>"+estadoFuente(f.estado)+f.nombre.replace(/</g,"&lt;")+"</strong><span class='meta' style='word-break:break-all'>"+f.url.replace(/</g,"&lt;")+"</span>"+detalleFuente(f.estado)+"</div>" +
-    "<button class='btno' style='white-space:nowrap;flex-shrink:0' onclick=\"delFeed('"+encodeURIComponent(f.url)+"')\">Eliminar</button></div>"
-  ).join("");
 }
 async function addFeed(){
   const u=document.getElementById("rss-url").value.trim(),n=document.getElementById("rss-nom").value.trim();
-  if(!u){setEstado("btn-add-rss","st-err");document.getElementById("rss-msg").textContent="Introduce una URL RSS válida.";return;}
+  if(!u){setEstado("btn-add-rss","st-err");document.getElementById("rss-msg").textContent="Introduzca una URL RSS válida.";return;}
   setEstado("btn-add-rss","st-wait");document.getElementById("rss-msg").textContent="Añadiendo fuente...";
   try{
     const r=await fetch("/api/feeds/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u,nombre:n})});
@@ -147,7 +631,7 @@ async function impXml(inp){
   const f=inp.files&&inp.files[0];if(!f)return;
   setEstado("lbl-imp-xml","st-wait");document.getElementById("rss-msg").textContent="Importando XML/OPML...";
   try{
-    const r=await fetch("/api/feeds/import_xml",{method:"POST",body:f});
+    const r=await fetch("/api/feeds/import_xml",{method:"POST",body:await f.text()});
     if(!r.ok)throw new Error("XML inválido");
     const d=await r.json();
     setEstado("lbl-imp-xml","st-ok");document.getElementById("rss-msg").textContent="Importadas "+(d.added||0)+" fuentes nuevas.";cargarFeeds();
@@ -161,50 +645,14 @@ async function impCart(inp){
     const r=await fetch("/api/importar_cartucho?name="+encodeURIComponent(f.name),{method:"POST",body:f});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||d.ok===false)throw new Error(d.error||("HTTP "+r.status));
-    setEstado("lbl-imp-cart","st-ok");out.textContent="Listo: "+(d.archivo||f.name)+" activo"+(d.obras?" ("+d.obras+" obras)":"")+". Ya puedes buscar en él o verlo en II. Índice. (Solo dura mientras no recargues la página.)";
+    setEstado("lbl-imp-cart","st-ok");out.textContent="Listo: "+(d.archivo||f.name)+" activo"+(d.obras?" ("+d.obras+" obras)":"")+". Ya puede consultarlo en el índice hasta que recargue la página.";
     if(typeof initCfg==="function")await initCfg();
   }catch(e){setEstado("lbl-imp-cart","st-err");out.textContent="Error al importar: "+e.message;}finally{inp.value="";}
 }
-window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();if(typeof cat==="function")cat();});
-
-
-(function(){
-  const _origFetch = window.fetch;
-  window.fetch = async function(url, opts){
-    const u = String(url);
-    const esMain = u.includes("/api/buscar");
-    const esInd  = window._buscandoInd && (u.includes("/api/catalogo") || u.includes("/api/indice"));
-    if(esMain) setEstado("btn-buscar-main", "st-wait");
-    if(esInd)  setEstado("btn-buscar-ind", "st-wait");
-    try {
-      const res = await _origFetch.apply(this, arguments);
-      if(esMain || esInd){
-        const clone = res.clone();
-        clone.json().then(d => {
-          const arr = d.resultados || d.obras || d.items || (Array.isArray(d) ? d : null);
-          const ok = res.ok && (!arr || arr.length > 0);
-          if(esMain) setEstado("btn-buscar-main", ok ? "st-ok" : "st-err");
-          if(esInd){ setEstado("btn-buscar-ind", ok ? "st-ok" : "st-err"); window._buscandoInd=false; }
-        }).catch(() => {
-          if(esMain) setEstado("btn-buscar-main", res.ok ? "st-ok" : "st-err");
-          if(esInd)  setEstado("btn-buscar-ind", res.ok ? "st-ok" : "st-err");
-        });
-      }
-      return res;
-    } catch(e) {
-      if(esMain) setEstado("btn-buscar-main", "st-err");
-      if(esInd)  setEstado("btn-buscar-ind", "st-err");
-      throw e;
-    }
-  };
-})();
-
-
-
 async function syncAllRss(){
   const b = document.getElementById("btn-sync-rss");
   const msg = document.getElementById("rss-msg");
-  if(b){ setEstado("btn-sync-rss","st-wait"); b.disabled=true; b.textContent="↻ Sincronizando red (máx. 30s)..."; }
+  if(b){ setEstado("btn-sync-rss","st-wait"); b.disabled=true; b.textContent="Sincronizando…"; }
   if(msg) msg.textContent="Consultando fuentes RSS...";
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
@@ -228,33 +676,31 @@ async function syncAllRss(){
     setEstado("btn-sync-rss","st-err");
     if(msg) msg.textContent = (e.name === "AbortError") ? "Tiempo agotado (30s) sin nuevas entradas." : ("Error de red: " + e.message);
   } finally {
-    if(b){ b.disabled=false; b.textContent="↻ Sincronizar todas"; }
+    if(b){ b.disabled=false; b.textContent="Sincronizar todas"; }
   }
 }
-
-
-;
 
 async function expObra(fmt){
   if(window._expLock)return;
   const oid=Number(window.oidAbierto)||Number(oidAct)||0;
-  const visTxt=document.getElementById("vis")?.innerText||"";
+  const visTxt=document.querySelector("#ltxt .huella")?.textContent||"";
   const mF=visTxt.match(/#(\d+)/);
   const frag=mF?Number(mF[1]):0;
   const titVis=(document.getElementById("ltit")?.textContent||"").trim();
   if(!oid&&!frag&&!titVis)return;
   window._expLock=true;
-  const st=document.getElementById("lfin"),prev=st?st.textContent:"";
+  const st=document.getElementById("lfin"),prev=st?st.textContent:"",lectura=ctrlLector;
   if(st)st.textContent="Exportando "+fmt.toUpperCase()+"...";
   {const vis=document.getElementById("vis");let bar=document.getElementById("adb-dl-bar");
-   if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.style.cssText="border:2px solid #111;background:#fffbe6;padding:10px;margin:0 0 12px;font-family:sans-serif;font-size:.9rem";vis.insertBefore(bar,vis.children[1]||null);}
+   if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.setAttribute("role","status");vis.insertBefore(bar,vis.children[1]||null);}
    bar.innerHTML="<b>Preparando "+(fmt==="print"?"PDF":fmt.toUpperCase())+"…</b> <span class='meta'>leyendo la obra completa de la biblioteca</span>";
-   bar.scrollIntoView({behavior:"smooth",block:"center"});}
+   bar.scrollIntoView({behavior:movimiento(),block:"center"});}
   try{
     const qs="oid="+oid+"&frag="+frag+"&titulo="+encodeURIComponent(titVis);
     const d=await (await fetch("/api/exportar_obra?"+qs)).json();
+    if(lectura?.signal.aborted)return;
     const ps=d.fragmentos||[],m=d.meta||{};const ficha=Array.isArray(m.ficha)?m.ficha:null;
-    if(!ps.length){alert("No se encontraron párrafos para esta obra.");return;}
+    if(!ps.length){throw new Error("No se encontraron párrafos para esta obra.");}
     const realId=m.id||oid;
     const tit=String(m.titulo||titVis||("Obra_"+realId)),aut=String(m.autor||"Dominio Público"),idm=String(m.idioma||"—"),ann=m.anno?String(m.anno):"s.f.",letR=String(m.letra||"—"),lic=String(m.licencia||"CC0"),uso=String(m.uso_permitido||"integra"),cit=String(m.cita||aut+", «"+tit+"»");
     const slug=tit.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,55)||("obra_"+realId);
@@ -267,14 +713,14 @@ async function expObra(fmt){
       const listo=new Promise(res=>{try{const r=indexedDB.open("adb_descargas",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onerror=()=>res(false);r.onsuccess=()=>{const db=r.result,tx=db.transaction("f","readwrite"),st=tx.objectStore("f");const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(Date.now()-(c.value.ts||0)>3600000)c.delete();c.continue();}};st.put({blob:b,nombre:n,ts:Date.now()},id);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);};}catch(e){res(false);}});
       const u=URL.createObjectURL(b);setTimeout(()=>URL.revokeObjectURL(u),600000);
       const vis=document.getElementById("vis");let bar=document.getElementById("adb-dl-bar");
-      if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.style.cssText="border:2px solid #111;background:#fffbe6;padding:10px;margin:0 0 12px;font-family:sans-serif;font-size:.9rem";vis.insertBefore(bar,vis.children[1]||null);}
+      if(!bar){bar=document.createElement("div");bar.id="adb-dl-bar";bar.setAttribute("role","status");vis.insertBefore(bar,vis.children[1]||null);}
       bar.innerHTML=`<b>Listo:</b> ${ex(n)} <span class="meta">(${Math.max(1,Math.round(b.size/1024))} KB)</span><br>`;
-      const bt=document.createElement("button");bt.type="button";bt.className="btn";bt.style.cssText="margin:8px 6px 0 0;font-size:1rem;padding:10px 16px";bt.textContent="⬇ Descargar "+(n.split(".").pop()||"").toUpperCase();
+      const bt=document.createElement("button");bt.type="button";bt.className="btn";bt.textContent="Descargar "+(n.split(".").pop()||"").toUpperCase();
       bt.onclick=async()=>{const w=window.open("about:blank","_blank");const ok=await listo;if(w&&ok){w.location.replace("/imprenta/descarga.html#"+encodeURIComponent(id));}else{if(w)w.close();const a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();}};
       bar.appendChild(bt);
-      const a2=document.createElement("a");a2.href=u;a2.download=n;a2.className="btno";a2.style.cssText="display:inline-block;margin:8px 6px 0 0;text-decoration:none";a2.textContent="Descarga directa";bar.appendChild(a2);
-      const cb=document.createElement("button");cb.type="button";cb.className="btno";cb.textContent="✕";cb.title="Cerrar";cb.onclick=()=>bar.remove();bar.appendChild(cb);
-      bar.scrollIntoView({behavior:"smooth",block:"center"});
+      const a2=document.createElement("a");a2.href=u;a2.download=n;a2.className="btno";a2.textContent="Descarga directa";bar.appendChild(a2);
+      const cb=document.createElement("button");cb.type="button";cb.className="btno";cb.textContent="✕";cb.setAttribute("aria-label","Cerrar descarga");cb.onclick=()=>bar.remove();bar.appendChild(cb);
+      bar.scrollIntoView({behavior:movimiento(),block:"center"});
     };
     if(fmt==="md"){
       // Libro limpio, mismo criterio que el EPUB: ficha arriba, capítulos como encabezados, sin #folio ni SHA por párrafo
@@ -312,8 +758,8 @@ body>*:not(#adb-print){display:none!important}
       for(const f of ps){const c=String(f.cap||"").trim();if(conCaps&&c&&c!==capAnt){html+=`<h2>${ex(c)}</h2>`;capAnt=c;}html+=`<p>${ex(f.texto)}</p>`;}
       const box=document.createElement("div");box.id="adb-print";box.lang=lang;box.innerHTML=html;document.body.appendChild(box);
       const titOrig=document.title;document.title=tit+" — "+aut;setTimeout(()=>{document.title=titOrig;},60000);
-      {const bar=document.getElementById("adb-dl-bar");if(bar)bar.innerHTML="<b>Libro listo para imprimir.</b> <span class='meta'>En el diálogo elige «Guardar como PDF».</span> <button type='button' class='btno' onclick='window.print()'>Volver a abrir</button> <button type='button' class='btno' onclick='this.parentNode.remove()'>✕</button>";}
-      setTimeout(()=>window.print(),200);return;
+      {const bar=document.getElementById("adb-dl-bar");if(bar)bar.innerHTML="<b>Libro listo para imprimir.</b> <span class='meta'>En el diálogo elija «Guardar como PDF».</span> <button type='button' class='btno' onclick='window.print()'>Volver a abrir</button> <button type='button' class='btno' aria-label='Cerrar' onclick='this.parentNode.remove()'>✕</button>";}
+      setTimeout(()=>{if(!lectura?.signal.aborted)window.print();},200);return;
     }
     if(fmt==="epub"){
       // URIs de espacios de nombres completos (troceadas a propósito: alguna herramienta recortaba la ruta y el EPUB quedaba inválido)
@@ -348,7 +794,7 @@ body>*:not(#adb-print){display:none!important}
       const cSz=cs.reduce((s,a)=>s+a.length,0),eo=new Uint8Array(22),ev=new DataView(eo.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,fs.length,true);ev.setUint16(10,fs.length,true);ev.setUint32(12,cSz,true);ev.setUint32(16,off,true);
       dl(new Blob([...ls,...cs,eo],{type:"application/epub+zip"}),slug+".epub");
     }
-  }catch(e){const msgE="No se pudo exportar ("+(fmt==="print"?"PDF":fmt.toUpperCase())+"): "+(e&&e.message||e);const bar=document.getElementById("adb-dl-bar");if(bar)bar.innerHTML="<b style='color:#b00020'>"+msgE.replace(/</g,"&lt;")+"</b> <button type='button' class='btno' onclick='this.parentNode.remove()'>✕</button>";else alert(msgE);
-  }finally{if(st)st.textContent=prev;window._expLock=false;}
+  }catch(e){if(lectura?.signal.aborted)return;const msgE="No se pudo exportar ("+(fmt==="print"?"PDF":fmt.toUpperCase())+"): "+(e&&e.message||e);const bar=document.getElementById("adb-dl-bar");if(bar)bar.innerHTML="<b style='color:#b00020'>"+msgE.replace(/</g,"&lt;")+"</b> <button type='button' class='btno' aria-label='Cerrar' onclick='this.parentNode.remove()'>✕</button>";else alert(msgE);
+  }finally{if(st&&!lectura?.signal.aborted)st.textContent=prev;window._expLock=false;}
 }
 </script>

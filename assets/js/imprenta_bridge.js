@@ -129,7 +129,20 @@
   }
 
   const _f=window.fetch.bind(window);
-  const getSqlMod=()=>sqlModP||(sqlModP=initSqlJs({locateFile:f=>"/assets/js/"+f}));
+  // El índice, la hemeroteca y el comprobador de archivos no necesitan SQL.js.
+  const getSqlMod=()=>{
+    if(!sqlModP){
+      sqlModP=new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src="/assets/js/sql-wasm.js";
+        script.onload=()=>resolve();
+        script.onerror=()=>reject(new Error("No se ha podido cargar SQL.js"));
+        document.head.appendChild(script);
+      }).then(()=>initSqlJs({locateFile:f=>"/assets/js/"+f}))
+        .catch(e=>{sqlModP=null;throw e;});
+    }
+    return sqlModP;
+  };
   const getCatGlobal=()=>{if(!catGlobalP)catGlobalP=_f("/assets/db/catalogo_global.json?v=43").then(r=>r.ok?r.json():[]).catch(()=>[]);return catGlobalP;};
 
   const getBloqueDb=async(bNum=1)=>{
@@ -181,14 +194,18 @@
   };
 
   document.addEventListener("click",e=>{
-    const a=e.target&&e.target.closest("a[href*='/api/feeds/export_xml']");
+    const a=e.target&&e.target.closest("#exportar-opml");
     if(a){
       e.preventDefault();
-      const body=gf().map(f=>'<outline text="'+f.nombre.replace(/"/g,"")+'" type="rss" xmlUrl="'+f.url+'"/>').join("");
+      const xmlAttr=s=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+      const body=gf().map(f=>'<outline text="'+xmlAttr(f.nombre)+'" type="rss" xmlUrl="'+xmlAttr(f.url)+'"/>').join("");
       const xml='<?xml version="1.0" encoding="UTF-8"?><opml version="1.0"><body>'+body+'</body></opml>';
       const el=document.createElement("a");
       el.href=URL.createObjectURL(new Blob([xml],{type:"text/xml;charset=utf-8"}));
-      el.download="feeds_libertarios.opml";el.click();return;
+      el.download="feeds_libertarios.opml";
+      el.click();
+      setTimeout(()=>URL.revokeObjectURL(el.href), 30000);
+      return;
     }
     const btn=e.target&&e.target.closest("#res button");
     if(btn){
@@ -203,15 +220,6 @@
       window._adbModoAntologia=null;
     }
   },true);
-
-  window.addEventListener("DOMContentLoaded",()=>{
-    if(!document.getElementById("adb-perf-css")){
-      const st=document.createElement("style");st.id="adb-perf-css";
-      st.textContent=".cita,.frag{content-visibility:auto;contain-intrinsic-size:220px}";
-      document.head.appendChild(st);
-    }
-
-  });
 
   // ===== Motor RSS v77: proxies corregidos, paginación, autodetección, ventana de 30 días =====
   const RSS_DIAS=30,RSS_MAX_PAG=8,RSS_MAX_FULL=60,RSS_TIMEOUT=9000;
@@ -437,7 +445,7 @@
     if(p==="/api/feeds/add"){const b=JSON.parse(ini.body||"{}"),fu=(b.url||"").trim(),fn=(b.nombre||fu).trim(),l=gf();if(fu&&!l.some(x=>x.url.replace(/\/+$/,"").toLowerCase()===fu.replace(/\/+$/,"").toLowerCase())){l.push({nombre:fn,url:fu});sf(l);return jr({ok:true,added:true});}return jr({ok:true,added:false});}
     if(p==="/api/feeds/del"){const fu=(JSON.parse(ini.body||"{}").url||"").trim().replace(/\/+$/,"").toLowerCase();sf(gf().filter(x=>x.url.replace(/\/+$/,"").toLowerCase()!==fu));return jr({ok:true});}
     if(p==="/api/purgar_rss"){const l=gf(),seen=new Set(),clean=[];let elim=0;l.forEach(x=>{const k=x.url.replace(/\/+$/,"").toLowerCase();if(!seen.has(k)){seen.add(k);clean.push(x);}else elim++;});sf(clean);return jr({ok:true,eliminadas:elim});}
-    if(p==="/api/feeds/import_xml"){const xml=new DOMParser().parseFromString(ini.body||"","text/xml"),l=gf(),seen=new Set(l.map(x=>x.url.replace(/\/+$/,"").toLowerCase()));let added=0;xml.querySelectorAll("outline[xmlUrl],outline[xmlurl]").forEach(e=>{const xu=(e.getAttribute("xmlUrl")||e.getAttribute("xmlurl")||"").trim(),xn=(e.getAttribute("title")||e.getAttribute("text")||xu).trim(),k=xu.replace(/\/+$/,"").toLowerCase();if(xu&&!seen.has(k)){seen.add(k);l.push({nombre:xn,url:xu});added++;}});sf(l);return jr({ok:true,added});}
+    if(p==="/api/feeds/import_xml"){const xml=new DOMParser().parseFromString(ini.body||"","text/xml"),l=gf(),seen=new Set(l.map(x=>x.url.replace(/\/+$/,"").toLowerCase()));if(xml.querySelector("parsererror"))return new Response(null,{status:400});let added=0;xml.querySelectorAll("outline[xmlUrl],outline[xmlurl]").forEach(e=>{const xu=(e.getAttribute("xmlUrl")||e.getAttribute("xmlurl")||"").trim(),xn=(e.getAttribute("title")||e.getAttribute("text")||xu).trim(),k=xu.replace(/\/+$/,"").toLowerCase();if(xu&&!seen.has(k)){seen.add(k);l.push({nombre:xn,url:xu});added++;}});sf(l);return jr({ok:true,added});}
     if(p==="/api/importar_cartucho"){
       const name=String(u.searchParams.get("name")||"cartucho.sqlite");
       try{
@@ -568,7 +576,9 @@
     }
     if(p==="/api/buscar"){
       const q=(u.searchParams.get("q")||"").trim(),off=Number(u.searchParams.get("off")||0),out=[];
-      const cgAll=await getCatGlobal(),maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130,limB=Math.min(maxBloque,maxEst);
+      const cgAll=esCustom()?await getCat():await getCatGlobal(),maxEst=cgAll.length?Math.max(...cgAll.map(x=>Number(x.bloque||1))):130,limB=Math.min(maxBloque,maxEst);
+      const lang=esCustom()?"":u.searchParams.get("lang")||"";
+      const enIdioma=lang?new Set(cgAll.filter(x=>x.idioma===lang).map(x=>Number(x.id))):null;
       const todos=[];for(let k=1;k<=limB;k++)todos.push(k);
       for(let i=todos.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[todos[i],todos[j]]=[todos[j],todos[i]];}
       const ordenBloques=q?todos:todos.slice(0,8),cuotaBloque=q?8:7;
@@ -577,8 +587,9 @@
         const db=await getBloqueDb(b);if(!db)continue;
         const st=db.prepare("SELECT rowid as id,* FROM corpus_doctrinal ORDER BY RANDOM()");let enEste=0;
         while(st.step()){
-          const r=st.getAsObject(),txt=cleanMuse(r.contenido||"");if(!txt)continue;
-          const oid=Number(r.obra_id_real||r.id||1);if(isObraLeida(oid))continue;
+          const r=st.getAsObject(),oid=Number(r.obra_id_real||r.id||1);
+          if((enIdioma && !enIdioma.has(oid)) || isObraLeida(oid))continue;
+          const txt=cleanMuse(r.contenido||"");if(!txt)continue;
           const arch=String(r.archivo_origen||"");
           if(matchBool(txt+" "+arch+" "+String(r.autor_real||"")+" "+String(r.titulo_real||""),q)){
             const obraKey=normTxt(String(r.autor_real||"")+"|"+String(r.titulo_real||arch));
@@ -602,7 +613,7 @@
       if(out.length<50&&extraPool.length)out.push(...extraPool.slice(0,50-out.length));
       for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
       for(let i=1;i<out.length;i++){if(normTxt(out[i].autor)===normTxt(out[i-1].autor)){const sw=out.findIndex((x,k)=>k>i&&normTxt(x.autor)!==normTxt(out[i-1].autor));if(sw!==-1)[out[i],out[sw]]=[out[sw],out[i]];}}
-      if(off===0||!Array.isArray(window._adbColaBusqueda)){window._adbColaBusqueda=out.slice();window._adbUltimaQ=q;}
+      if(off===0||!Array.isArray(window._adbColaBusqueda)){window._adbColaBusqueda=out.slice();window._adbUltimaQ=q;window._adbUltimoIdioma=lang;}
       else window._adbColaBusqueda.push(...out);
       window._adbModoAntologia=null;
       return jr(out);
@@ -617,8 +628,9 @@
         if(esSalto){
           curIdx=ant.idx+1;
           if(curIdx>=window._adbColaBusqueda.length){
-            const mas=await (await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&off="+window._adbColaBusqueda.length)).json();
-            if(Array.isArray(mas)&&mas.length)window._adbColaBusqueda.push(...mas);
+            // La consulta ya añade las coincidencias a la cola.
+            await fetch("/api/buscar?q="+encodeURIComponent(window._adbUltimaQ||"")+"&lang="+encodeURIComponent(window._adbUltimoIdioma||"")+"&off="+window._adbColaBusqueda.length);
+            window._adbModoAntologia=ant;
           }
           const nextIt=window._adbColaBusqueda[curIdx];
           if(!nextIt){window._adbModoAntologia=null;return jr({fragmentos:[{indice:ini,texto:"Fin de los capítulos encontrados en esta búsqueda.",sha256:"0".repeat(64)}]});}

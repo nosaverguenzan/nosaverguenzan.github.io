@@ -3,14 +3,14 @@ layout: base
 ---
 <header class="banda titulo-pagina">
   <div class="contenedor">
-    {% if page.antetitulo %}<p class="antetitulo">{{ page.antetitulo }}</p>{% endif %}
+    {% if page.antetitulo and page.antetitulo != page.title %}<p class="antetitulo">{{ page.antetitulo }}</p>{% endif %}
     <h1>{{ page.title }}</h1>
     {% if page.entradilla %}<p class="entradilla">{{ page.entradilla }}</p>{% endif %}
   </div>
 </header>
 <div class="cuerpo">
   <div class="contenedor">
-    <div class="texto">
+    <div class="{% if page.aplicacion == 'imprenta' %}aplicacion-imprenta{% else %}texto{% endif %}">
 {{ content }}
     </div>
   </div>
